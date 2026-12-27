@@ -2,6 +2,7 @@ import { desc, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { getNow } from "./automation";
 import type { Viewer } from "./viewer";
+import { overlapsFor } from "./leave";
 import { addDays, monthLabel, parse, workingHoursBetween } from "./time";
 
 const { requests, requestEvents, automationLog, employees, departments, routes } = schema;
@@ -72,7 +73,11 @@ export async function getDashboard() {
   const feed = await db.select().from(automationLog).orderBy(desc(automationLog.at), desc(automationLog.id)).limit(10).all();
 
   const people = await db.select().from(employees).all();
-  const newHires = people.filter((e) => e.startDate >= addDays(now, -21) && e.startDate <= addDays(now, 21)).sort((a, b) => a.startDate.localeCompare(b.startDate));
+  const allTasks = await db.select().from(schema.onboardingTasks).all();
+  const newHires = people.filter((e) => e.startDate >= addDays(now, -21) && e.startDate <= addDays(now, 21)).sort((a, b) => a.startDate.localeCompare(b.startDate)).map((e) => {
+    const t = allTasks.filter((x) => x.hireId === e.id);
+    return { ...e, onboardingPct: t.length ? Math.round((t.filter((x) => x.doneAt).length / t.length) * 100) : e.onboardingPct };
+  });
   const celebrations = celebrationsFrom(people, now);
 
   return {
@@ -139,8 +144,9 @@ export async function getRequest(id: string) {
   const events = await db.select().from(requestEvents).where(eq(requestEvents.requestId, id)).orderBy(desc(requestEvents.at), desc(requestEvents.id)).all();
   const route = await db.select().from(routes).where(eq(routes.type, row.type)).get();
   const requester = await db.select().from(employees).where(eq(employees.id, row.requesterId)).get();
+  const overlaps = row.type.includes("leave") && !["done", "rejected"].includes(row.stage) ? await overlapsFor(id) : [];
   const messages = await db.select().from(schema.outbox).where(eq(schema.outbox.requestId, id)).orderBy(desc(schema.outbox.at), desc(schema.outbox.id)).all();
-  return { now, item, events, steps: route ? (JSON.parse(route.steps) as string[]) : ["hr"], requester, messages };
+  return { now, item, events, steps: route ? (JSON.parse(route.steps) as string[]) : ["hr"], requester, messages, overlaps };
 }
 
 export function celebrationsFrom(people: Employee[], now: string) {
@@ -219,4 +225,37 @@ export async function getActivity(opts: { rule?: string; day?: string; q?: strin
     list = list.filter((a) => a.message.toLowerCase().includes(q) || (a.requestId ?? "").toLowerCase().includes(q));
   }
   return { now, list, counts, days, perDay, total: all.length };
+}
+
+export async function getOnboarding() {
+  const now = await getNow();
+  const tasks = await db.select().from(schema.onboardingTasks).all();
+  const people = await getPeople();
+  const hires = [...new Set(tasks.map((t) => t.hireId))].map((id) => {
+    const e = people.get(id)!;
+    const list = tasks.filter((t) => t.hireId === id).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+    const done = list.filter((t) => t.doneAt).length;
+    return {
+      ...e, manager: people.get(e.managerId ?? "")?.name ?? "", tasks: list, done, total: list.length,
+      pct: Math.round((done / list.length) * 100), overdue: list.filter((t) => !t.doneAt && t.dueDate < now.slice(0, 10)).length,
+    };
+  }).sort((a, b) => a.startDate.localeCompare(b.startDate));
+  return { now, hires };
+}
+
+export async function getDocuments() {
+  const now = await getNow();
+  const docs = await db.select().from(schema.staffDocuments).all();
+  const people = await getPeople();
+  const depts = new Map((await db.select().from(departments).all()).map((d) => [d.id, d.name]));
+  const rows = [...people.values()].map((e) => {
+    const mine = docs.filter((d) => d.employeeId === e.id);
+    const verified = mine.filter((d) => d.status === "verified").length;
+    return { ...e, dept: depts.get(e.departmentId) ?? "", docs: mine, verified, pct: Math.round((verified / Math.max(1, mine.length)) * 100), lastReminded: mine.map((d) => d.remindedAt).filter(Boolean).sort().at(-1) ?? null };
+  }).sort((a, b) => a.pct - b.pct || a.name.localeCompare(b.name));
+  return { now, rows };
+}
+
+export async function getMyDocuments(employeeId: string) {
+  return db.select().from(schema.staffDocuments).where(eq(schema.staffDocuments.employeeId, employeeId)).all();
 }

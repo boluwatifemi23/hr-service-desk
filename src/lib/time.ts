@@ -68,3 +68,20 @@ export function waitingLabel(hours: number) {
   return `${d} working day${d === 1 ? "" : "s"}`;
 }
 export const monthLabel = (s: string) => `${parse(s).getUTCDate()} ${MONTHS[parse(s).getUTCMonth()]}`;
+
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+export const shortDate = (d: string) => `${Number(d.slice(8, 10))} ${MON[Number(d.slice(5, 7)) - 1]}`;
+
+/** Leave from a start date for n working days: { _from, _to, Dates, Days }. Hidden keys start with "_". */
+export function leaveSpan(from: string, days: number) {
+  const d = parse(from + "T09:00");
+  while (!isWorkingDay(d)) d.setUTCDate(d.getUTCDate() + 1);
+  const start = stamp(d).slice(0, 10);
+  let left = days - 1;
+  while (left > 0) {
+    d.setUTCDate(d.getUTCDate() + 1);
+    if (isWorkingDay(d)) left--;
+  }
+  const end = stamp(d).slice(0, 10);
+  return { _from: start, _to: end, Dates: start === end ? shortDate(start) : `${shortDate(start)} – ${shortDate(end)}`, Days: String(days) };
+}

@@ -11,7 +11,7 @@ Requests, approvals, reminders, escalations and People & Culture for HR teams. A
 ## Run it (Windows cmd)
 ```
 cd /d C:\Users\Hello
-tar -xf "%USERPROFILE%\Downloads\hr-service-desk-stage3.zip" -C .
+tar -xf "%USERPROFILE%\Downloads\hr-service-desk-stage4.zip" -C .
 cd hr-service-desk
 npm install
 npm run db:setup
@@ -30,6 +30,12 @@ Use **Viewing as** (top right) to switch between Amaka (HR officer), Tunde (line
 - The bell (both apps) shows what needs you; clicking one marks it read and opens the right page.
 - **Emails & Teams** (`/messages`, HR) shows every email and Teams message the system sends, as people receive them. Employees see theirs under Notifications → Emails & Teams. In the demo nothing is really sent.
 - **Automation log** (`/activity`, HR) lists every automated action with filters by rule, day and search, a per-day chart, and Export to Excel.
+
+## Letters, leave, onboarding and documents
+- Approved letters download as branded PDFs (`/api/letters/<id>`); before approval HR sees a DRAFT copy.
+- **Leave calendar** (`/leave`) shows who is off each day, flags clashes inside a team, and lists balances with Excel export. Managers see their team's calendar and clash warnings on the Team tab.
+- **Onboarding** (`/onboarding`) has a checklist per new hire; overdue tasks go back to their owner automatically.
+- **Documents** (`/documents`) tracks every staff file. Staff upload from their profile in the portal, HR verifies with one click, and reminders go out by email.
 
 ## Try the automation
 On the dashboard press **+1 working day**. The demo clock moves to the next working day and the engine runs: it routes new requests, reminds approvers, escalates late ones to the Head of HR, chases missing documents and posts birthdays. Weekends and Nigerian public holidays are skipped.

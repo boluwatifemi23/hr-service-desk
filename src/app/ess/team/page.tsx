@@ -1,10 +1,14 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CalendarDays, PartyPopper } from "lucide-react";
+import { CalendarDays, CalendarX2, PartyPopper } from "lucide-react";
 import { DecisionButtons } from "@/components/DecisionButtons";
 import { Reveal } from "@/components/motion";
 import { Avatar, Card, StatusBadge } from "@/components/ui";
-import { getTeam } from "@/lib/data";
+import { getOnboarding, getTeam } from "@/lib/data";
+import { getLeaveSpans, overlapsFor } from "@/lib/leave";
+import { CalendarLegend, LeaveCalendar } from "@/components/LeaveCalendar";
+import { TaskCheck } from "@/components/TaskCheck";
+import { getNow } from "@/lib/automation";
 import { fmtDay, waitingLabel } from "@/lib/time";
 import { getViewer } from "@/lib/viewer";
 
@@ -14,6 +18,10 @@ export default async function Team() {
   const viewer = await getViewer();
   if (viewer.role !== "manager") redirect("/ess");
   const { team, pending, recent } = await getTeam(viewer);
+  const now = await getNow();
+  const spans = await getLeaveSpans(team.map((t) => t.id));
+  const clashes = Object.fromEntries(await Promise.all(pending.map(async (r) => [r.id, await overlapsFor(r.id)] as const)));
+  const hires = (await getOnboarding()).hires.filter((h) => h.managerId === viewer.id);
 
   return (
     <div className="flex flex-col gap-7">
@@ -46,6 +54,9 @@ export default async function Team() {
                     </p>
                   </div>
                 </div>
+                {clashes[r.id]?.length > 0 && (
+                  <p className="mt-3 flex items-start gap-2 rounded-xl bg-saffron-50 p-3 text-sm ring-1 ring-saffron-200"><CalendarX2 size={18} className="shrink-0 text-saffron-700" /><span><strong className="text-saffron-700">Clash:</strong> {clashes[r.id].map((o) => `${o.name} (${o.status})`).join(", ")} {clashes[r.id].length === 1 ? "is" : "are"} also off on some of these days.</span></p>
+                )}
                 <div className="mt-4 border-t border-line pt-4"><DecisionButtons id={r.id} label="Approve" /></div>
               </Card>
             </Reveal>
@@ -59,6 +70,22 @@ export default async function Team() {
           </Card>
         )}
       </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="font-display text-xl font-semibold">Team calendar</h2>
+        <CalendarLegend />
+        <LeaveCalendar month={now.slice(0, 7)} people={team.map((t) => ({ id: t.id, name: t.name, group: "Team" }))} spans={spans} today={now.slice(0, 10)} hrefFor={(id) => `/ess/requests/${id}`} />
+      </section>
+
+      {hires.map((h) => (
+        <section key={h.id}>
+          <h2 className="font-display text-xl font-semibold">Onboarding {h.name.split(" ")[0]} · {h.pct}%</h2>
+          <p className="text-sm text-muted">You can tick off the manager tasks. HR, IT and Facilities handle the rest.</p>
+          <Card className="mt-3 p-2">
+            {h.tasks.map((t) => <TaskCheck key={t.id} id={t.id} title={t.title} owner={t.owner} due={t.dueDate} done={!!t.doneAt} overdue={t.dueDate < now.slice(0, 10)} canEdit={t.owner === "manager"} />)}
+          </Card>
+        </section>
+      ))}
 
       <section>
         <h2 className="font-display text-xl font-semibold">Recent team requests</h2>

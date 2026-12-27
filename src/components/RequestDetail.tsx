@@ -3,7 +3,7 @@ import { Card, StatusBadge } from "@/components/ui";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion";
 import { DecisionButtons } from "@/components/DecisionButtons";
 import { MessagePreview } from "@/components/notify/MessagePreview";
-import { Mail, MessagesSquare } from "lucide-react";
+import { CalendarX2, Download, Mail, MessagesSquare } from "lucide-react";
 import type { getRequest } from "@/lib/data";
 import { fmtDay, fmtWhen, waitingLabel } from "@/lib/time";
 
@@ -19,9 +19,9 @@ const EV = {
 
 const STEP_LABEL: Record<string, string> = { manager: "Manager", hr: "HR", payroll: "Payroll" };
 
-export function RequestDetail({ data, canAct = false }: { data: NonNullable<Awaited<ReturnType<typeof getRequest>>>; canAct?: boolean }) {
+export function RequestDetail({ data, canAct = false, canDownload = false }: { data: NonNullable<Awaited<ReturnType<typeof getRequest>>>; canAct?: boolean; canDownload?: boolean }) {
   const { item, events, steps, now, requester, messages } = data;
-  const details = Object.entries(JSON.parse(item.details || "{}") as Record<string, string>);
+  const details = Object.entries(JSON.parse(item.details || "{}") as Record<string, string>).filter(([k]) => !k.startsWith("_"));
   const closed = item.stage === "done" || item.stage === "rejected";
   const stageIdx = steps.indexOf(item.stage);
   const isLetter = item.type.toLowerCase().includes("letter");
@@ -56,6 +56,15 @@ export function RequestDetail({ data, canAct = false }: { data: NonNullable<Awai
         {item.stage === "rejected" && events.find((e) => e.kind === "rejected") && (
           <p className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-danger ring-1 ring-red-100"><strong className="font-semibold">Reason: </strong>{events.find((e) => e.kind === "rejected")!.message.replace(/^Rejected:?\s*/, "") || "No reason given"}</p>
         )}
+        {data.overlaps.length > 0 && (
+          <div className="mt-5 flex gap-3 rounded-xl bg-saffron-50 p-4 text-sm ring-1 ring-saffron-200">
+            <CalendarX2 size={20} className="shrink-0 text-saffron-700" />
+            <div>
+              <p className="font-semibold text-saffron-700">Overlaps with {data.overlaps.length} colleague{data.overlaps.length === 1 ? "" : "s"} on the same team</p>
+              <ul className="mt-1 text-ink">{data.overlaps.map((o) => <li key={o.requestId}>{o.name}: {o.from === o.to ? o.from.slice(5) : `${o.from.slice(8)}–${o.to.slice(8)} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][Number(o.to.slice(5, 7)) - 1]}`} ({o.status})</li>)}</ul>
+            </div>
+          </div>
+        )}
         {details.length > 0 && (
           <dl className="mt-5 grid grid-cols-1 gap-4 rounded-xl bg-paper p-4 sm:grid-cols-2 xl:grid-cols-4">
             {details.map(([k, v]) => (
@@ -88,7 +97,9 @@ export function RequestDetail({ data, canAct = false }: { data: NonNullable<Awai
             <Card className="h-full p-5 sm:p-6">
               <div className="flex items-baseline justify-between gap-2">
                 <h3 className="font-display text-lg font-semibold">Letter preview</h3>
-                <span className="text-xs text-muted">Template: {item.type} v3</span>
+                {canDownload ? (
+                  <a href={`/api/letters/${item.id}`} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-pine-800 px-3 text-sm font-semibold text-white hover:bg-pine-700"><Download size={15} />{item.stage === "done" ? "Download PDF" : "Preview draft PDF"}</a>
+                ) : <span className="text-xs text-muted">Template: {item.type} v3</span>}
               </div>
               <div className="mt-4 rounded-xl border border-line p-5 font-serif text-[15px] leading-relaxed">
                 <p className="font-sans font-semibold text-pine-700">Northwind Group</p>

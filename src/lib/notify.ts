@@ -110,3 +110,39 @@ export async function notifyBirthday(personId: string, at: string) {
   await teams({ channel: "#general", subject: `🎂 Happy birthday, ${first(e)}!`, body: `Today is ${e.name}'s birthday. Drop a wish below and make their day.`, facts: [["Team", e.departmentId.replace("d-", "")], ["Role", e.title]], cta: "Send a wish", link: "/ess", at });
   await push({ to: e, kind: "birthday", title: `Happy birthday, ${first(e)}!`, body: "Everyone at Northwind is celebrating you today.", link: "/ess", at });
 }
+
+export const DOC_LABEL: Record<string, string> = { id: "Government ID", certificate: "Degree certificate", guarantor: "Guarantor form", nysc: "NYSC certificate", photo: "Passport photo", bank: "Bank details form" };
+const OWNER_CHANNEL: Record<string, string> = { it: "#it-helpdesk", facilities: "#facilities" };
+
+export async function notifyOnboardingOverdue(task: { title: string; owner: string; dueDate: string }, hireId: string, at: string) {
+  const people = new Map((await db.select().from(employees).all()).map((e) => [e.id, e]));
+  const hire = people.get(hireId);
+  if (!hire) return "";
+  const facts = [["New hire", hire.name], ["Task", task.title], ["Was due", task.dueDate]];
+  if (task.owner === "it" || task.owner === "facilities") {
+    await teams({ channel: OWNER_CHANNEL[task.owner], subject: `Overdue for ${first(hire)}: ${task.title}`, body: `${hire.name} (${hire.title}) is waiting on this.`, facts, cta: "Mark as done", link: "/onboarding", at });
+    return `the ${task.owner === "it" ? "IT" : "Facilities"} team in Teams ${OWNER_CHANNEL[task.owner]}`;
+  }
+  const owner = task.owner === "manager" ? people.get(hire.managerId ?? "") : people.get("e-amaka");
+  if (!owner) return "";
+  const link = isHR(owner) ? "/onboarding" : "/ess/team";
+  await push({ to: owner, kind: "reminder", title: `Overdue: ${task.title}`, body: `For ${hire.name}, who started ${hire.startDate}.`, link, at });
+  await mail({ to: owner, subject: `Overdue onboarding task for ${hire.name}: ${task.title}`, body: `Hi ${first(owner)},\n\n"${task.title}" for ${hire.name} was due on ${task.dueDate} and isn't ticked off yet. A smooth first month starts here.`, facts, cta: "Open the checklist", link, at });
+  return owner.name;
+}
+
+export async function notifyDocsReminder(employeeId: string, kinds: string[], at: string) {
+  const e = await db.select().from(employees).where(eq(employees.id, employeeId)).get();
+  if (!e) return;
+  const list = kinds.map((k) => DOC_LABEL[k] ?? k);
+  await push({ to: e, kind: "docs", title: `${list.length} document${list.length === 1 ? "" : "s"} still needed`, body: list.join(", "), link: "/ess/profile", at });
+  await mail({ to: e, subject: `Please upload: ${list.join(", ")}`, body: `Hi ${first(e)},\n\nYour staff file is almost complete. Please upload the documents below from your profile in the People portal. It takes a minute from your phone.`, facts: list.map((l) => [l, "Missing"]), cta: "Upload now", link: "/ess/profile", at });
+}
+
+export async function notifyDocUploaded(employeeId: string, kind: string, at: string) {
+  const people = new Map((await db.select().from(employees).all()).map((x) => [x.id, x]));
+  const e = people.get(employeeId);
+  const hr = people.get("e-amaka");
+  if (!e || !hr) return;
+  await push({ to: hr, kind: "received", title: `${e.name} uploaded a ${DOC_LABEL[kind]?.toLowerCase() ?? kind}`, body: "Check it and mark it verified.", link: `/documents?q=${encodeURIComponent(e.name)}`, at });
+}

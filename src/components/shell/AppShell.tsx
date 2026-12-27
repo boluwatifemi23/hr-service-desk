@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  Activity, CalendarHeart, CheckCheck, Inbox, LayoutDashboard, Mail, Menu, Search, Settings, Smartphone, Sparkles, UserPlus, Users, X,
+  Activity, CalendarDays, CalendarHeart, FileCheck2, CheckCheck, Inbox, LayoutDashboard, Mail, Menu, Search, Settings, Smartphone, Sparkles, UserPlus, Users, X,
 } from "lucide-react";
 import { DemoClock } from "./DemoClock";
 import { ViewAs } from "./ViewAs";
@@ -22,7 +22,9 @@ const NAV: Item[] = [
   { href: "/requests", label: "All requests", short: "Requests", icon: Inbox, roles: HRR },
   { href: "/activity", label: "Automation log", short: "Log", icon: Activity, roles: HRR },
   { href: "/messages", label: "Emails & Teams", short: "Messages", icon: Mail, roles: HRR },
-  { href: "/onboarding", label: "Onboarding", icon: UserPlus, soon: true, roles: HRR },
+  { href: "/leave", label: "Leave calendar", short: "Leave", icon: CalendarDays, roles: HRR },
+  { href: "/onboarding", label: "Onboarding", icon: UserPlus, roles: HRR },
+  { href: "/documents", label: "Documents", short: "Docs", icon: FileCheck2, roles: HRR },
   { href: "/culture", label: "People & Culture", short: "Culture", icon: CalendarHeart, soon: true, roles: ALL },
   { href: "/directory", label: "Directory", icon: Users, soon: true, roles: ALL },
   { href: "/admin", label: "Settings", icon: Settings, soon: true, roles: HRR },
@@ -78,7 +80,7 @@ export function AppShell({ children, now, inboxCount, viewer, notes }: { childre
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[264px_1fr]">
       {/* Desktop sidebar */}
-      <aside className="grain relative hidden h-dvh flex-col gap-8 overflow-hidden bg-pine-900 px-4 py-6 lg:sticky lg:top-0 lg:flex">
+      <aside className="grain relative hidden h-dvh flex-col gap-6 overflow-y-auto bg-pine-900 px-4 py-6 lg:sticky lg:top-0 lg:flex">
         <div className="px-2"><Logo /></div>
         <nav aria-label="Main"><NavList path={path} inboxCount={inboxCount} nav={nav} /></nav>
         <Link href="/ess" className="mt-auto flex min-h-11 items-center gap-3 rounded-xl border border-white/10 px-3 text-sm font-semibold text-pine-100 transition hover:bg-white/5">

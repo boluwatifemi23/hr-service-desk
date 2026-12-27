@@ -1,7 +1,8 @@
 import { and, eq, inArray, like } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { nextWorkingDay, workingHoursBetween, waitingLabel } from "./time";
-import { notifyBirthday, notifyRequest } from "./notify";
+import { notifyBirthday, notifyOnboardingOverdue, notifyRequest } from "./notify";
+import { isNull } from "drizzle-orm";
 
 const { requests, requestEvents, automationLog, routes, employees, settings } = schema;
 export const HEAD_OF_HR = "e-folake";
@@ -90,6 +91,18 @@ export async function runAutomations(now: string) {
         fired++;
       }
     }
+  }
+
+  // Rule 6: overdue onboarding tasks go back to their owner, once.
+  const today0 = now.slice(0, 10);
+  const tasks = await db.select().from(schema.onboardingTasks).where(isNull(schema.onboardingTasks.doneAt)).all();
+  for (const t of tasks) {
+    if (t.dueDate >= today0 || t.chasedAt) continue;
+    await db.update(schema.onboardingTasks).set({ chasedAt: now }).where(eq(schema.onboardingTasks.id, t.id));
+    const who = await notifyOnboardingOverdue(t, t.hireId, now);
+    const hire = people.get(t.hireId);
+    await log("onboarding", `flagged "${t.title}" for ${hire?.name} as overdue and notified ${who}`, now);
+    fired++;
   }
 
   // Rule 5: birthday and work-anniversary posts for today.

@@ -15,7 +15,7 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
   return (
     <div className="mx-auto flex max-w-[1100px] flex-col gap-4">
       <Link href={back.href} className="inline-flex min-h-11 w-fit items-center gap-1.5 text-sm font-semibold text-pine-700 hover:underline"><ArrowLeft size={16} /> {back.label}</Link>
-      <RequestDetail data={data} canAct={canDecide(viewer, data.item)} />
+      <RequestDetail data={data} canAct={canDecide(viewer, data.item)} canDownload />
     </div>
   );
 }

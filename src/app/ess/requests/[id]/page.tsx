@@ -30,9 +30,12 @@ export default async function EssRequest({ params }: { params: Promise<{ id: str
         <Card className="p-5">
           <p className="text-sm font-semibold text-muted">Where it is now</p>
           <Tracker labels={labels} current={current} done={r.stage === "done"} rejected={r.stage === "rejected"} />
+          {r.stage === "done" && r.type.toLowerCase().includes("letter") && (
+            <a href={`/api/letters/${r.id}`} target="_blank" rel="noreferrer" className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-saffron-400 font-semibold text-pine-950 sm:w-auto sm:px-6">Download your letter (PDF)</a>
+          )}
         </Card>
       )}
-      <RequestDetail data={data} canAct={canDecide(viewer, r)} />
+      <RequestDetail data={data} canAct={canDecide(viewer, r)} canDownload={mine} />
     </div>
   );
 }

@@ -90,3 +90,23 @@ export const outbox = sqliteTable("outbox", {
   requestId: text("request_id"),
   at: text("at").notNull(),
 });
+
+export const onboardingTasks = sqliteTable("onboarding_tasks", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  hireId: text("hire_id").notNull(),
+  title: text("title").notNull(),
+  owner: text("owner", { enum: ["hr", "it", "facilities", "manager"] }).notNull(),
+  dueDate: text("due_date").notNull(), // YYYY-MM-DD
+  doneAt: text("done_at"),
+  chasedAt: text("chased_at"),
+});
+
+export const staffDocuments = sqliteTable("staff_documents", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  employeeId: text("employee_id").notNull(),
+  kind: text("kind").notNull(), // id, certificate, guarantor, nysc, photo, bank
+  status: text("status", { enum: ["missing", "received", "verified"] }).notNull(),
+  fileName: text("file_name"),
+  updatedAt: text("updated_at"),
+  remindedAt: text("reminded_at"),
+});

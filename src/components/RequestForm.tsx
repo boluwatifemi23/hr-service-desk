@@ -107,7 +107,7 @@ export function RequestForm({ now, balances, firstName, preset }: { now: string;
       if (!def) return;
       const details: Record<string, string> = { ...vals };
       for (const f of def.fields) if (f.kind === "date" && details[f.key]) details[f.key] = nice(details[f.key]);
-      if (isLeave) details.Dates = from === to ? nice(from) : `${nice(from)} – ${nice(to)}`;
+      if (isLeave) { details.Dates = from === to ? nice(from) : `${nice(from)} – ${nice(to)}`; details._from = from; details._to = to; }
       const r = await createRequest({ type: def.type, title, details, missingDocs: docNeeded, days: isLeave ? days : undefined });
       if (!r.ok) return setError(r.error);
       setDone(r.id);

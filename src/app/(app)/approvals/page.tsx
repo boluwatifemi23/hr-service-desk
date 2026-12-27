@@ -73,7 +73,7 @@ export default async function Approvals({ searchParams }: { searchParams: Promis
           </Card>
           <div className={`min-w-0 ${id ? "" : "hidden lg:block"}`}>
             {id && <Link href={q({ id: undefined })} className="mb-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-pine-700 lg:hidden"><ArrowLeft size={16} /> Back to inbox</Link>}
-            {detail && <RequestDetail key={detail.item.id + detail.item.stage} data={detail} canAct={canDecide(viewer, detail.item)} />}
+            {detail && <RequestDetail key={detail.item.id + detail.item.stage} data={detail} canAct={canDecide(viewer, detail.item)} canDownload />}
           </div>
         </div>
       )}

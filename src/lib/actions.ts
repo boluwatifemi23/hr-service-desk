@@ -83,7 +83,7 @@ export async function createRequest(input: NewRequest) {
   if (v.role === "head_hr") return { ok: false as const, error: "The Head of HR view is read-only for requests." };
   const route = await db.select().from(routes).where(eq(routes.type, input.type)).get();
   if (!route) return { ok: false as const, error: "Unknown request type." };
-  const missing = Object.entries(input.details).filter(([k, val]) => !String(val).trim() && !k.endsWith("(optional)"));
+  const missing = Object.entries(input.details).filter(([k, val]) => !String(val).trim() && !k.endsWith("(optional)") && !k.startsWith("_"));
   if (missing.length) return { ok: false as const, error: `Please fill in: ${missing.map(([k]) => k).join(", ")}.` };
   if (ENTITLEMENT[input.type]) {
     const days = input.days ?? 0;
@@ -117,4 +117,58 @@ export async function markAllRead() {
   const v = await getViewer();
   await db.update(schema.notifications).set({ read: true }).where(eq(schema.notifications.recipientId, v.id));
   revalidatePath("/", "layout");
+}
+
+/** Tick or untick an onboarding task. HR can tick any; a manager only their own new hire's manager tasks. */
+export async function toggleTask(id: number) {
+  const v = await getViewer();
+  const t = await db.select().from(schema.onboardingTasks).where(eq(schema.onboardingTasks.id, id)).get();
+  if (!t) return { ok: false };
+  const hire = await db.select().from(schema.employees).where(eq(schema.employees.id, t.hireId)).get();
+  const allowed = v.role === "hr_admin" || v.role === "head_hr" || (v.role === "manager" && t.owner === "manager" && hire?.managerId === v.id);
+  if (!allowed) return { ok: false };
+  const now = await getNow();
+  await db.update(schema.onboardingTasks).set({ doneAt: t.doneAt ? null : now }).where(eq(schema.onboardingTasks.id, id));
+  if (!t.doneAt) await db.insert(automationLog).values({ rule: "onboarding", message: `recorded "${t.title}" for ${hire?.name} as done by ${v.name}`, at: now });
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function sendDocReminder(employeeId: string) {
+  const v = await getViewer();
+  if (v.role !== "hr_admin" && v.role !== "head_hr") return { ok: false };
+  const now = await getNow();
+  const missing = await db.select().from(schema.staffDocuments).where(eq(schema.staffDocuments.employeeId, employeeId)).all();
+  const kinds = missing.filter((d) => d.status === "missing").map((d) => d.kind);
+  if (!kinds.length) return { ok: false };
+  await db.update(schema.staffDocuments).set({ remindedAt: now }).where(eq(schema.staffDocuments.employeeId, employeeId));
+  const { notifyDocsReminder, DOC_LABEL } = await import("./notify");
+  await notifyDocsReminder(employeeId, kinds, now);
+  const e = await db.select().from(schema.employees).where(eq(schema.employees.id, employeeId)).get();
+  await db.insert(automationLog).values({ rule: "docs", message: `emailed ${e?.name} a reminder to upload: ${kinds.map((k) => DOC_LABEL[k]).join(", ")}`, at: now });
+  revalidatePath("/", "layout");
+  return { ok: true, count: kinds.length };
+}
+
+export async function setDocStatus(docId: number, status: "missing" | "received" | "verified") {
+  const v = await getViewer();
+  if (v.role !== "hr_admin" && v.role !== "head_hr") return { ok: false };
+  const now = await getNow();
+  await db.update(schema.staffDocuments).set({ status, updatedAt: now }).where(eq(schema.staffDocuments.id, docId));
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/** Employee uploads a document from the portal (demo: the file is not stored). */
+export async function uploadDoc(kind: string, fileName: string) {
+  const v = await getViewer();
+  const now = await getNow();
+  const doc = (await db.select().from(schema.staffDocuments).where(eq(schema.staffDocuments.employeeId, v.id)).all()).find((d) => d.kind === kind);
+  if (!doc || doc.status === "verified") return { ok: false };
+  await db.update(schema.staffDocuments).set({ status: "received", fileName: fileName.slice(0, 80) || `${kind}.pdf`, updatedAt: now }).where(eq(schema.staffDocuments.id, doc.id));
+  const { notifyDocUploaded, DOC_LABEL } = await import("./notify");
+  await notifyDocUploaded(v.id, kind, now);
+  await db.insert(automationLog).values({ rule: "docs", message: `received ${v.name}'s ${DOC_LABEL[kind]?.toLowerCase()} and asked HR to verify it`, at: now });
+  revalidatePath("/", "layout");
+  return { ok: true };
 }

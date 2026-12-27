@@ -4,10 +4,10 @@ import { db, schema } from "@/db";
 import { runAutomations } from "./automation";
 import { notifyRequest } from "./notify";
 import { lt } from "drizzle-orm";
-import { addDays, isWorkingDay, parse, stamp } from "./time";
+import { addDays, isWorkingDay, parse, stamp, leaveSpan } from "./time";
 
 const NOW = "2027-01-07T09:00";
-const { departments, employees, requests, requestEvents, automationLog, settings, routes, notifications, outbox } = schema;
+const { departments, employees, requests, requestEvents, automationLog, settings, routes, notifications, outbox, onboardingTasks, staffDocuments } = schema;
 
 let seed = 7;
 const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
@@ -92,13 +92,19 @@ const TITLE: Record<string, () => string> = {
   "ID card replacement": () => "ID card replacement",
   "Payslip query": () => "Payslip query",
 };
+const TITLE_CACHE: Record<string, string> = {};
+// Fixed leave dates so the team calendar shows real clashes (Sales, 20–22 Jan).
+const LEAVE_FROM: Record<string, string> = {
+  "HR-2027-0151": "2027-01-18", "HR-2027-0160": "2027-01-20", "HR-2027-0171": "2027-01-21", "HR-2027-0162": "2027-02-01",
+  "HR-2027-0166": "2027-01-25", "HR-2027-0169": "2027-01-25", "HR-2027-0161": "2027-01-06",
+};
 const daysOf = (t: string) => Number(/(\d+) days?/.exec(t)?.[1] ?? 0);
 const managerOf = (id: string) => PEOPLE.find((p) => p[0] === id)?.[4] ?? "e-folake";
 const nameOf = (id: string) => PEOPLE.find((p) => p[0] === id)?.[1] ?? "HR";
 
 export async function seedDemo() {
   seed = 7;
-  for (const t of [notifications, outbox, requestEvents, automationLog, requests, employees, departments, routes, settings]) await db.delete(t);
+  for (const t of [onboardingTasks, staffDocuments, notifications, outbox, requestEvents, automationLog, requests, employees, departments, routes, settings]) await db.delete(t);
 
   await db.insert(departments).values(DEPTS);
   await db.insert(employees).values(
@@ -126,7 +132,12 @@ export async function seedDemo() {
     const id = `HR-${createdAt.slice(0, 4)}-${String(900 + i).padStart(4, "0")}`;
     const rejected = rand() < 0.07;
     const title = TITLE[r.type]();
-    reqRows.push({ id, type: r.type, title, requesterId, stage: rejected ? "rejected" : "done", createdAt, stageSince: resolvedAt, resolvedAt, details: JSON.stringify(daysOf(title) ? { Days: String(daysOf(title)) } : {}) });
+    const n = daysOf(title);
+    // History leave sits in November and December so January shows only the planned clashes.
+    let start = addDays(createdAt, r.type === "Sick leave" ? -1 : 4).slice(0, 10);
+    if (start >= "2026-12-22") start = addDays(start + "T09:00", -24).slice(0, 10);
+    const det = n ? leaveSpan(start, n) : {};
+    reqRows.push({ id, type: r.type, title, requesterId, stage: rejected ? "rejected" : "done", createdAt, stageSince: resolvedAt, resolvedAt, details: JSON.stringify(det) });
     evRows.push(
       { requestId: id, actor: nameOf(requesterId), kind: "submitted", message: "Submitted the request", at: createdAt },
       { requestId: id, actor: "Amaka Eze", kind: rejected ? "rejected" : "approved", message: rejected ? "Rejected the request" : "Approved", at: resolvedAt },
@@ -138,7 +149,7 @@ export async function seedDemo() {
   const OPENS: O[] = [
     ["HR-2027-0142", "Bank letter", "e-chidinma", "hr", 27, { escalated: true, reminded: true, details: { "Addressed to": "Zenith Bank, Ikeja branch", Purpose: "Mortgage application", "Include salary": "Yes, gross monthly", "Needed by": "Fri 8 Jan" } }],
     ["HR-2027-0139", "Record update: bank details", "e-ifeanyi", "hr", 20, { escalated: true, reminded: true, details: { "New bank": "GTBank", "Proof attached": "Yes" } }],
-    ["HR-2027-0151", "Annual leave", "e-tunde", "hr", 19, { reminded: true, title: "Annual leave, 5 days", details: { Dates: "18–22 Jan", "Cover": "David Okon", "Days left after": "12" } }],
+    ["HR-2027-0151", "Annual leave", "e-tunde", "hr", 19, { reminded: true, title: "Annual leave, 5 days", details: { Cover: "David Okon" } }],
     ["HR-2027-0155", "Embassy letter", "e-zainab", "hr", 9, { details: { Embassy: "UK Visa Application Centre", "Travel dates": "Feb 2027" } }],
     ["HR-2027-0157", "ID card replacement", "e-segun", "hr", 6, { missing: true, details: { Reason: "Lost", "Police report": "Missing" } }],
     ["HR-2027-0158", "Payslip query", "e-ngozi", "hr", 2, { details: { Month: "December 2026", Issue: "Overtime not paid" } }],
@@ -166,9 +177,9 @@ export async function seedDemo() {
     const createdAt = stage === "manager" || stage === "submitted" ? stageSince : back(stageSince, stage === "payroll" ? 6 : 3);
     const assigneeId = stage === "manager" ? managerOf(requesterId) : stage === "payroll" ? "e-musa" : stage === "hr" ? "e-amaka" : null;
     reqRows.push({
-      id, type, title: f.title ?? TITLE[type](), requesterId, stage, assigneeId, createdAt, stageSince,
+      id, type, title: (TITLE_CACHE[id] = f.title ?? TITLE[type]()), requesterId, stage, assigneeId, createdAt, stageSince,
       escalated: !!f.escalated, remindedAt: f.reminded ? back(NOW, 3) : null, missingDocs: !!f.missing,
-      details: JSON.stringify({ ...(daysOf(f.title ?? "") ? { Days: String(daysOf(f.title ?? "")) } : {}), ...(f.details ?? {}) }),
+      details: JSON.stringify({ ...(daysOf(f.title ?? TITLE_CACHE[id] ?? "") ? leaveSpan(LEAVE_FROM[id] ?? addDays(NOW, 3 + Math.floor(rand() * 12)).slice(0, 10), daysOf(f.title ?? TITLE_CACHE[id] ?? "")) : {}), ...(f.details ?? {}) }),
     });
     evRows.push({ requestId: id, actor: nameOf(requesterId), kind: "submitted", message: f.missing ? "Submitted the request (a document is missing)" : "Submitted the request", at: createdAt });
     if (stage === "hr" && type.includes("leave")) evRows.push({ requestId: id, actor: nameOf(managerOf(requesterId)), kind: "approved", message: "Approved as line manager", at: stageSince });
@@ -186,6 +197,47 @@ export async function seedDemo() {
     { rule: "escalate", message: "escalated HR-2027-0139 to Folake Adebayo, Head of HR, after 2 working days with Amaka Eze", requestId: "HR-2027-0139", at: "2027-01-07T08:00" },
     { rule: "escalate", message: "escalated HR-2027-0142 to Folake Adebayo, Head of HR, after 3 working days with Amaka Eze", requestId: "HR-2027-0142", at: "2027-01-07T08:00" },
   ]);
+
+  // Approved January leave so the calendar is busy.
+  const APPROVED: [string, string, string, number][] = [["HR-2027-0130", "e-david", "2027-01-11", 5], ["HR-2027-0131", "e-grace", "2027-01-13", 2], ["HR-2027-0132", "e-uche", "2027-01-14", 2], ["HR-2027-0133", "e-kemi", "2027-01-08", 1], ["HR-2027-0134", "e-segun", "2027-01-19", 3]];
+  for (const [id, who, from, n] of APPROVED) {
+    const createdAt = "2027-01-04T10:00";
+    await db.insert(requests).values({ id, type: "Annual leave", title: `Annual leave, ${n} day${n === 1 ? "" : "s"}`, requesterId: who, stage: "done", createdAt, stageSince: "2027-01-05T15:00", resolvedAt: "2027-01-05T15:00", details: JSON.stringify(leaveSpan(from, n)) });
+    await db.insert(requestEvents).values([
+      { requestId: id, actor: nameOf(who), kind: "submitted", message: "Submitted the request", at: createdAt },
+      { requestId: id, actor: nameOf(managerOf(who)), kind: "approved", message: "Approved as line manager", at: "2027-01-05T09:30" },
+      { requestId: id, actor: "Amaka Eze", kind: "approved", message: "Approved", at: "2027-01-05T15:00" },
+    ]);
+  }
+
+  // Onboarding checklists for the four new hires.
+  const TEMPLATE: [string, "hr" | "it" | "facilities" | "manager", number][] = [
+    ["Send offer pack and contract", "hr", -10], ["Create email and Microsoft 365 account", "it", -3], ["Prepare laptop", "it", -2],
+    ["Order ID card", "facilities", -2], ["Set up desk and access card", "facilities", -1], ["Welcome lunch with the team", "manager", 0],
+    ["HR induction", "hr", 1], ["Assign a buddy", "manager", 1], ["Pension and HMO enrolment", "hr", 5], ["30-day check-in", "manager", 30],
+  ];
+  const STUCK = new Set(["e-funmi|Order ID card", "e-bola|Pension and HMO enrolment", "e-funmi|Assign a buddy"]);
+  for (const hire of ["e-bola", "e-funmi", "e-kelechi", "e-yusuf"]) {
+    const start = PEOPLE.find((p) => p[0] === hire)![6];
+    await db.insert(onboardingTasks).values(TEMPLATE.map(([title, owner, off]) => {
+      const due = addDays(start + "T09:00", off).slice(0, 10);
+      const done = due < NOW.slice(0, 10) && !STUCK.has(`${hire}|${title}`);
+      return { hireId: hire, title, owner, dueDate: due, doneAt: done ? due + "T12:00" : null };
+    }));
+  }
+
+  // Staff files: most complete, new hires and a few others still missing papers.
+  const KINDS = ["id", "certificate", "guarantor", "nysc", "photo", "bank"];
+  const GAPS: Record<string, Record<string, "missing" | "received">> = {
+    "e-chidinma": { guarantor: "received" }, "e-ifeanyi": { nysc: "missing" }, "e-halima": { guarantor: "missing" }, "e-femi": { bank: "received" },
+    "e-bola": { guarantor: "missing", photo: "missing" }, "e-funmi": { certificate: "received", guarantor: "missing", nysc: "missing" },
+    "e-kelechi": { id: "received", certificate: "missing", guarantor: "missing", nysc: "missing", photo: "missing", bank: "missing" },
+    "e-yusuf": { id: "missing", certificate: "missing", guarantor: "missing", nysc: "missing", photo: "missing", bank: "missing" },
+  };
+  await db.insert(staffDocuments).values(PEOPLE.flatMap(([id]) => KINDS.map((kind) => {
+    const st = GAPS[id]?.[kind] ?? "verified";
+    return { employeeId: id, kind, status: st, fileName: st === "missing" ? null : `${kind}-${id.slice(2)}.pdf`, updatedAt: st === "missing" ? null : "2027-01-05T10:00" };
+  })));
 
   // Backfill the bells and the outbox so the demo opens with real history.
   for (const r of reqRows) {
