@@ -8,8 +8,9 @@ import { canDecide } from "./permissions";
 import { PERSONAS } from "./personas";
 import { seedDemo } from "./seed";
 import { getViewer } from "./viewer";
-import { getBalances, ENTITLEMENT } from "./leave";
+import { getBalances, getPolicy } from "./leave";
 import { notifyRequest } from "./notify";
+import { audit } from "./settings";
 
 const { requests, requestEvents, automationLog, routes } = schema;
 
@@ -47,12 +48,14 @@ export async function decide(id: string, decision: "approve" | "reject", reason?
     await db.insert(requestEvents).values({ requestId: id, actor: v.name, kind: "rejected", message: `Rejected: ${why}`, at: now });
     await db.insert(automationLog).values({ rule: "notify", message: `emailed the requester that ${id} was not approved, with ${v.name}'s reason`, requestId: id, at: now });
     await notifyRequest("rejected", id, now, { by: v.name, reason: why });
+    await audit(v, "approvals", "Rejected a request", `${id} ${r.title}: ${why}`, now);
   } else {
     const route = await db.select().from(routes).where(eq(routes.type, r.type)).get();
     const steps: string[] = route ? JSON.parse(route.steps) : ["hr"];
     const next = steps[steps.indexOf(r.stage) + 1];
     const asWho = v.role === "manager" ? "Approved as line manager" : v.role === "head_hr" ? "Approved after escalation" : "Approved";
     await db.insert(requestEvents).values({ requestId: id, actor: v.name, kind: "approved", message: asWho, at: now });
+    await audit(v, "approvals", "Approved a request", `${id} ${r.title} at the ${r.stage} step`, now);
     if (next) {
       const assigneeId = next === "payroll" ? "e-musa" : next === "hr" ? "e-amaka" : null;
       await db.update(requests).set({ stage: next as "hr" | "payroll", assigneeId, stageSince: now, remindedAt: null, escalated: false }).where(eq(requests.id, id));
@@ -85,7 +88,7 @@ export async function createRequest(input: NewRequest) {
   if (!route) return { ok: false as const, error: "Unknown request type." };
   const missing = Object.entries(input.details).filter(([k, val]) => !String(val).trim() && !k.endsWith("(optional)") && !k.startsWith("_"));
   if (missing.length) return { ok: false as const, error: `Please fill in: ${missing.map(([k]) => k).join(", ")}.` };
-  if (ENTITLEMENT[input.type]) {
+  if ((await getPolicy())[input.type] !== undefined) {
     const days = input.days ?? 0;
     if (days < 1) return { ok: false as const, error: "Pick dates that include at least one working day." };
     const bal = (await getBalances(v.id)).find((b) => b.type === input.type)!;
@@ -155,6 +158,9 @@ export async function setDocStatus(docId: number, status: "missing" | "received"
   if (v.role !== "hr_admin" && v.role !== "head_hr") return { ok: false };
   const now = await getNow();
   await db.update(schema.staffDocuments).set({ status, updatedAt: now }).where(eq(schema.staffDocuments.id, docId));
+  const d = await db.select().from(schema.staffDocuments).where(eq(schema.staffDocuments.id, docId)).get();
+  const who = d ? await db.select().from(schema.employees).where(eq(schema.employees.id, d.employeeId)).get() : undefined;
+  await audit(v, "documents", status === "verified" ? "Verified a document" : "Changed a document", `${who?.name ?? ""}: ${d?.kind} → ${status}`, now);
   revalidatePath("/", "layout");
   return { ok: true };
 }
@@ -292,4 +298,158 @@ export async function setInterviewStatus(id: number, status: "done" | "cancelled
   if (!isHRv(v.role)) return;
   await db.update(schema.interviews).set({ status }).where(eq(schema.interviews.id, id));
   revalidatePath("/", "layout");
+}
+
+/* ---------- Admin settings ---------- */
+async function requireHR() {
+  const v = await getViewer();
+  if (v.role !== "hr_admin" && v.role !== "head_hr") throw new Error("Only HR can change settings.");
+  return { v, now: await getNow() };
+}
+const STEP_NAME: Record<string, string> = { manager: "Manager", hr: "HR", payroll: "Payroll" };
+
+export async function updateRoute(type: string, steps: string[], remindDays: number, escalateDays: number) {
+  const { v, now } = await requireHR();
+  if (!steps.length || !steps.includes("hr")) return { ok: false, error: "Every route needs an HR step." };
+  if (!(remindDays >= 0.5 && escalateDays > remindDays && escalateDays <= 10)) return { ok: false, error: "Escalation must come after the reminder, within 10 working days." };
+  const old = await db.select().from(routes).where(eq(routes.type, type)).get();
+  if (!old) return { ok: false, error: "Unknown request type." };
+  const order = ["manager", "hr", "payroll"].filter((x) => steps.includes(x));
+  await db.update(routes).set({ steps: JSON.stringify(order), remindHours: remindDays * 9, escalateHours: escalateDays * 9 }).where(eq(routes.type, type));
+  const before = `${(JSON.parse(old.steps) as string[]).map((x) => STEP_NAME[x]).join(" → ")}, remind ${old.remindHours / 9}d, escalate ${old.escalateHours / 9}d`;
+  const after = `${order.map((x) => STEP_NAME[x]).join(" → ")}, remind ${remindDays}d, escalate ${escalateDays}d`;
+  if (before !== after) await audit(v, "settings", "Changed an approval route", `${type}: ${before} ⟶ ${after}`, now);
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function setEscalateTo(id: string) {
+  const { v, now } = await requireHR();
+  const e = await db.select().from(schema.employees).where(eq(schema.employees.id, id)).get();
+  if (!e || (e.role !== "head_hr" && e.role !== "hr_admin")) return { ok: false };
+  const { setSetting } = await import("./settings");
+  await setSetting("escalate_to", id);
+  await audit(v, "settings", "Changed the escalation contact", `Late requests now go to ${e.name}`, now);
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function setLeavePolicy(policy: Record<string, number>) {
+  const { v, now } = await requireHR();
+  if (Object.values(policy).some((n) => !(n >= 0 && n <= 60))) return { ok: false, error: "Use a number from 0 to 60." };
+  const { setSetting, getSetting } = await import("./settings");
+  const old = await getSetting("leave_policy");
+  const changed = Object.entries(policy).filter(([k, n]) => old[k] !== n);
+  if (!changed.length) return { ok: true };
+  await setSetting("leave_policy", policy);
+  await audit(v, "settings", "Changed the leave policy", changed.map(([k, n]) => `${k} ${old[k]} → ${n} days`).join(", "), now);
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function setSignatory(name: string, title: string) {
+  const { v, now } = await requireHR();
+  if (!name.trim() || !title.trim()) return { ok: false, error: "Add a name and a job title." };
+  const { setSetting } = await import("./settings");
+  await setSetting("signatory", { name: name.trim(), title: title.trim() });
+  await audit(v, "settings", "Changed the letter signatory", `${name.trim()}, ${title.trim()}`, now);
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function setM365(app: "outlook" | "teams" | "excel" | "sharepoint", on: boolean) {
+  const { v, now } = await requireHR();
+  const { setSetting, getSetting } = await import("./settings");
+  const cur = await getSetting("m365");
+  await setSetting("m365", { ...cur, [app]: on });
+  const label = { outlook: "Outlook", teams: "Teams", excel: "Excel", sharepoint: "SharePoint" }[app];
+  await audit(v, "microsoft365", `${on ? "Connected" : "Disconnected"} ${label}`, on ? "Messages and files flow again" : "Nothing is sent or saved through it until switched back on", now);
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function changeRole(employeeId: string, role: "staff" | "manager" | "hr_admin") {
+  const { v, now } = await requireHR();
+  const { PERSONAS } = await import("./personas");
+  if (PERSONAS.some((p) => p.id === employeeId)) return { ok: false, error: "The four demo people keep their roles." };
+  const e = await db.select().from(schema.employees).where(eq(schema.employees.id, employeeId)).get();
+  if (!e || e.role === role) return { ok: false };
+  await db.update(schema.employees).set({ role }).where(eq(schema.employees.id, employeeId));
+  await audit(v, "users", "Changed a role", `${e.name}: ${e.role} → ${role}`, now);
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function setDeptManager(deptId: string, managerId: string) {
+  const { v, now } = await requireHR();
+  const e = await db.select().from(schema.employees).where(eq(schema.employees.id, managerId)).get();
+  const d = await db.select().from(schema.departments).where(eq(schema.departments.id, deptId)).get();
+  if (!e || !d) return { ok: false };
+  await db.update(schema.departments).set({ managerId }).where(eq(schema.departments.id, deptId));
+  await audit(v, "users", "Changed a department head", `${d.name}: ${e.name}`, now);
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function addDepartment(name: string) {
+  const { v, now } = await requireHR();
+  const n = name.trim();
+  if (n.length < 2) return { ok: false, error: "Give the department a name." };
+  const id = "d-" + n.toLowerCase().replace(/[^a-z]+/g, "-").replace(/^-|-$/g, "");
+  if (await db.select().from(schema.departments).where(eq(schema.departments.id, id)).get()) return { ok: false, error: "That department exists." };
+  await db.insert(schema.departments).values({ id, name: n, managerId: null });
+  await audit(v, "users", "Added a department", n, now);
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export type PersonInput = { name: string; email: string; title: string; departmentId: string; managerId: string | null; role: "staff" | "manager" | "hr_admin"; startDate: string; birthday: string };
+
+function checkPerson(p: PersonInput, emails: Set<string>, depts: Set<string>) {
+  const errs: string[] = [];
+  if (p.name.trim().split(/\s+/).length < 2) errs.push("full name");
+  if (!/^\S+@\S+\.\S+$/.test(p.email)) errs.push("valid email");
+  else if (emails.has(p.email.toLowerCase())) errs.push("email already used");
+  if (!p.title.trim()) errs.push("job title");
+  if (!depts.has(p.departmentId)) errs.push("known department");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(p.startDate)) errs.push("start date");
+  if (!/^\d{2}-\d{2}$/.test(p.birthday)) errs.push("birthday as MM-DD");
+  return errs;
+}
+
+export async function inviteUser(p: PersonInput) {
+  const { v, now } = await requireHR();
+  const [emps, depts] = await Promise.all([db.select().from(schema.employees).all(), db.select().from(schema.departments).all()]);
+  const errs = checkPerson(p, new Set(emps.map((e) => e.email)), new Set(depts.map((d) => d.id)));
+  if (errs.length) return { ok: false, error: `Please add: ${errs.join(", ")}.` };
+  const { addPerson } = await import("./people");
+  const e = await addPerson({ ...p, name: p.name.trim(), title: p.title.trim() }, now);
+  await audit(v, "users", "Invited a user", `${e.name} (${e.title}), starts ${p.startDate}`, now);
+  await db.insert(automationLog).values({ rule: "onboarding", message: `set up ${e.name}: welcome email, onboarding checklist, document list and an IT request in Teams`, at: now });
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/** Bulk add from the Excel import preview. Rows with problems are skipped and reported back. */
+export async function importPeople(rows: PersonInput[], fileName: string) {
+  const { v, now } = await requireHR();
+  const [emps, depts] = await Promise.all([db.select().from(schema.employees).all(), db.select().from(schema.departments).all()]);
+  const emails = new Set(emps.map((e) => e.email));
+  const dset = new Set(depts.map((d) => d.id));
+  const { addPerson } = await import("./people");
+  let added = 0;
+  const skipped: string[] = [];
+  for (const p of rows) {
+    const errs = checkPerson(p, emails, dset);
+    if (errs.length) { skipped.push(`${p.name || "(no name)"}: ${errs.join(", ")}`); continue; }
+    await addPerson({ ...p, name: p.name.trim(), title: p.title.trim() }, now);
+    emails.add(p.email.toLowerCase());
+    added++;
+  }
+  if (added) {
+    await audit(v, "imports", "Imported staff from Excel", `${added} added from ${fileName}${skipped.length ? `, ${skipped.length} skipped` : ""}`, now);
+    await db.insert(automationLog).values({ rule: "onboarding", message: `imported ${added} people from ${fileName} and set up their checklists, documents and welcome emails`, at: now });
+  }
+  revalidatePath("/", "layout");
+  return { ok: true, added, skipped };
 }

@@ -4,6 +4,7 @@ import { db, schema } from "@/db";
 import { getViewer } from "@/lib/viewer";
 import { isHR } from "@/lib/personas";
 import { fmtDay } from "@/lib/time";
+import { getSetting } from "@/lib/settings";
 
 const PINE = rgb(0.043, 0.22, 0.196);
 const SAFFRON = rgb(0.969, 0.682, 0.165);
@@ -23,6 +24,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const now = (await db.select().from(schema.settings).where(eq(schema.settings.key, "now")).get())?.value ?? "2027-01-07T09:00";
   const d = JSON.parse(r.details || "{}") as Record<string, string>;
   const final = r.stage === "done";
+  const sign = await getSetting("signatory");
 
   const pdf = await PDFDocument.create();
   pdf.setTitle(`${r.type} ${r.id}`);
@@ -78,8 +80,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   y -= 6;
   line("Yours faithfully,", { gap: 44 });
   page.drawLine({ start: { x: M, y: y + 16 }, end: { x: M + 160, y: y + 16 }, thickness: 0.8, color: MUTED });
-  line("Amaka Eze", { font: bold, gap: 14 });
-  line("HR Business Partner, for Northwind Group", { color: MUTED, size: 9.5 });
+  line(sign.name, { font: bold, gap: 14 });
+  line(`${sign.title}, for Northwind Group`, { color: MUTED, size: 9.5 });
 
   // Footer
   page.drawLine({ start: { x: M, y: 70 }, end: { x: width - M, y: 70 }, thickness: 0.5, color: rgb(0.9, 0.89, 0.85) });

@@ -106,7 +106,7 @@ export function RequestDetail({ data, canAct = false, canDownload = false }: { d
                 <p className="mt-3">{fmtDay(now)} 2027</p>
                 <p className="mt-3">{details.find(([k]) => k === "Addressed to" || k === "Embassy")?.[1] ?? "To whom it may concern"}</p>
                 <p className="mt-3">We confirm that {item.requester} has been employed by Northwind Group as a {requester?.title ?? "staff member"} since {fmtDay((requester?.startDate ?? "2025-01-01") + "T09:00").slice(4)} {requester?.startDate.slice(0, 4)}, on a permanent contract.</p>
-                <p className="mt-3">Yours faithfully,<br />Amaka Eze, HR Business Partner</p>
+                <p className="mt-3">Yours faithfully,<br />{data.signatory.name}, {data.signatory.title}</p>
               </div>
             </Card>
           </Reveal>

@@ -3,13 +3,13 @@
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { waitingLabel } from "./time";
+import { getEscalateTo, getSetting } from "./settings";
 
 const { notifications, outbox, requests, employees } = schema;
 type Emp = typeof employees.$inferSelect;
 type Req = typeof requests.$inferSelect;
 
 export type EventKind = "received" | "routed" | "reminded" | "escalated" | "approved" | "done" | "rejected" | "docs";
-const HEAD_OF_HR = "e-folake";
 
 const isHR = (e?: Emp) => e?.role === "hr_admin" || e?.role === "head_hr";
 /** Where a click should take this person: HR to the console, everyone else to the portal. */
@@ -30,9 +30,11 @@ export async function push(n: { to: Emp; kind: string; title: string; body: stri
   await db.insert(notifications).values({ recipientId: n.to.id, kind: n.kind, title: n.title, body: n.body, link: n.link, requestId: n.requestId, at: n.at });
 }
 export async function mail(m: { to: Emp; subject: string; body: string; facts?: string[][]; cta?: string; link?: string; requestId?: string; at: string }) {
+  if (!(await getSetting("m365")).outlook) return; // Outlook switched off in Settings
   await db.insert(outbox).values({ channel: "email", toId: m.to.id, toLabel: mailbox(m.to), subject: m.subject, body: m.body, facts: JSON.stringify(m.facts ?? []), cta: m.cta, link: m.link, requestId: m.requestId, at: m.at });
 }
 export async function teams(m: { to?: Emp; channel?: string; subject: string; body: string; facts?: string[][]; cta?: string; link?: string; requestId?: string; at: string }) {
+  if (!(await getSetting("m365")).teams) return; // Teams switched off in Settings
   await db.insert(outbox).values({ channel: "teams", toId: m.to?.id ?? null, toLabel: m.to ? m.to.name : m.channel ?? "#general", subject: m.subject, body: m.body, facts: JSON.stringify(m.facts ?? []), cta: m.cta, link: m.link, requestId: m.requestId, at: m.at });
 }
 
@@ -67,10 +69,10 @@ export async function notifyRequest(kind: EventKind, requestId: string, at: stri
       return;
 
     case "escalated": {
-      const head = people.get(HEAD_OF_HR);
+      const head = people.get(await getEscalateTo());
       if (head) {
         await push({ to: head, kind, title: `Escalated: ${r.title}`, body: `${requester?.name}'s request waited ${waitingLabel(extra.waited ?? 0)} with ${assignee?.name ?? "the approver"}.`, link: linkFor(head, r, "act"), requestId: r.id, at });
-        await mail({ to: head, subject: `Escalation: ${r.id} waited ${waitingLabel(extra.waited ?? 0)}`, body: `Hi ${first(head)},\n\n${requester?.name}'s ${what} has waited ${waitingLabel(extra.waited ?? 0)} with ${assignee?.name ?? "the approver"}, past the 3-day limit. You can approve it yourself or follow up.`, facts: [...f, ["Waiting on", assignee?.name ?? "—"]], cta: "Open escalation", link: linkFor(head, r, "act"), requestId: r.id, at });
+        await mail({ to: head, subject: `Escalation: ${r.id} waited ${waitingLabel(extra.waited ?? 0)}`, body: `Hi ${first(head)},\n\n${requester?.name}'s ${what} has waited ${waitingLabel(extra.waited ?? 0)} with ${assignee?.name ?? "the approver"}, past the escalation limit. You can approve it yourself or follow up.`, facts: [...f, ["Waiting on", assignee?.name ?? "—"]], cta: "Open escalation", link: linkFor(head, r, "act"), requestId: r.id, at });
       }
       if (requester) await push({ to: requester, kind, title: "We've moved your request up", body: `${r.title} took longer than it should, so it's now with the Head of HR.`, link: linkFor(requester, r, "track"), requestId: r.id, at });
       return;

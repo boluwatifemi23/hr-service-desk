@@ -26,8 +26,8 @@ const NAV: Item[] = [
   { href: "/onboarding", label: "Onboarding", icon: UserPlus, roles: HRR },
   { href: "/documents", label: "Documents", short: "Docs", icon: FileCheck2, roles: HRR },
   { href: "/culture", label: "People & Culture", short: "Culture", icon: CalendarHeart, roles: HRR },
-  { href: "/directory", label: "Directory", icon: Users, soon: true, roles: ALL },
-  { href: "/admin", label: "Settings", icon: Settings, soon: true, roles: HRR },
+  { href: "/directory", label: "Directory", icon: Users, roles: ALL },
+  { href: "/admin", label: "Settings", icon: Settings, roles: HRR },
 ];
 const active = (path: string, href: string) => (href === "/requests" ? path === "/requests" || (/^\/requests\/HR-/.test(path)) : path.startsWith(href));
 

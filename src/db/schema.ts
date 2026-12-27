@@ -183,3 +183,14 @@ export const interviews = sqliteTable("interviews", {
   remindedAt: text("reminded_at"),
   createdAt: text("created_at").notNull(),
 });
+
+/** Who changed what, and when. Never edited. */
+export const auditLog = sqliteTable("audit_log", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  actorId: text("actor_id").notNull(),
+  actorName: text("actor_name").notNull(),
+  area: text("area").notNull(), // approvals, settings, users, documents, imports, microsoft365
+  action: text("action").notNull(),
+  detail: text("detail").notNull().default(""),
+  at: text("at").notNull(),
+});

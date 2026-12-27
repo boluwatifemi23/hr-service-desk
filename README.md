@@ -11,7 +11,7 @@ Requests, approvals, reminders, escalations and People & Culture for HR teams. A
 ## Run it (Windows cmd)
 ```
 cd /d C:\Users\Hello
-tar -xf "%USERPROFILE%\Downloads\hr-service-desk-stage5.zip" -C .
+tar -xf "%USERPROFILE%\Downloads\hr-service-desk-stage6.zip" -C .
 cd hr-service-desk
 npm install
 npm run db:setup
@@ -56,3 +56,16 @@ On the dashboard press **+1 working day**. The demo clock moves to the next work
 - `src/lib/time.ts` working-hours clock
 - `src/db/schema.ts` tables; `drizzle/` SQL migration
 - `scripts/setup-db.ts` creates tables and demo data
+
+## Stage 6: Settings, Excel and Directory
+
+- **Settings → Approval routes:** turn the Manager and Payroll steps on or off for each request type, and set the reminder and escalation times in working days. Choose who gets escalations. Working hours and 2027 public holidays are listed.
+- **Users and roles:** search staff and change roles (the four demo people keep theirs). **Invite user** creates the person with a welcome email, onboarding checklist, document list, a note to their manager and an IT request in Teams. **Import from Excel** checks every row first, shows what needs fixing, then adds the good rows. A template and a staff export are included.
+- **Departments:** set the head of each department and add new ones.
+- **Leave and letters:** the yearly leave allowance (balances and request checks update straight away) and who signs letters (printed on every PDF).
+- **Microsoft 365:** switches for Outlook, Teams, Excel and SharePoint. Turning off Outlook or Teams stops those messages.
+- **Audit log:** every approval, rejection, setting change, role change, invite, import and document check, with filters, search and an Excel export.
+- **Directory:** search people, filter by department, open a profile drawer (manager, team, leave left, birthday), or switch to the org chart.
+- All exports are now real Excel (.xlsx) files.
+
+After unzipping Stage 6, run `npm run db:setup` again to add the audit table.

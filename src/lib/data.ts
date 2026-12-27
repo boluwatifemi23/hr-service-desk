@@ -1,4 +1,5 @@
 import { desc, eq, inArray } from "drizzle-orm";
+import { getSetting } from "./settings";
 import { db, schema } from "@/db";
 import { getNow } from "./automation";
 import type { Viewer } from "./viewer";
@@ -146,7 +147,7 @@ export async function getRequest(id: string) {
   const requester = await db.select().from(employees).where(eq(employees.id, row.requesterId)).get();
   const overlaps = row.type.includes("leave") && !["done", "rejected"].includes(row.stage) ? await overlapsFor(id) : [];
   const messages = await db.select().from(schema.outbox).where(eq(schema.outbox.requestId, id)).orderBy(desc(schema.outbox.at), desc(schema.outbox.id)).all();
-  return { now, item, events, steps: route ? (JSON.parse(route.steps) as string[]) : ["hr"], requester, messages, overlaps };
+  return { now, item, events, steps: route ? (JSON.parse(route.steps) as string[]) : ["hr"], requester, messages, overlaps, signatory: await getSetting("signatory") };
 }
 
 export function celebrationsFrom(people: Employee[], now: string) {

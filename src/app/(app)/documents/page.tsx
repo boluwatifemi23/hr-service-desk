@@ -22,7 +22,7 @@ export default async function Documents({ searchParams }: { searchParams: Promis
   return (
     <div className="mx-auto flex max-w-[1400px] flex-col gap-6">
       <PageTitle eyebrow="A staff file is complete only when every document is received and verified" title="Staff documents">
-        <ExportCsv name="staff-documents.csv" rows={[["Name", "Department", ...KINDS.map((k) => DOC_LABEL[k]), "Complete %"], ...all.map((r) => [r.name, r.dept, ...KINDS.map((k) => r.docs.find((d) => d.kind === k)?.status ?? ""), String(r.pct)])]} />
+        <ExportCsv name="staff-documents.xlsx" rows={[["Name", "Department", ...KINDS.map((k) => DOC_LABEL[k]), "Complete %"], ...all.map((r) => [r.name, r.dept, ...KINDS.map((k) => r.docs.find((d) => d.kind === k)?.status ?? ""), String(r.pct)])]} />
       </PageTitle>
       <div className="grid gap-4 sm:grid-cols-3">
         {[[Math.round((complete / all.length) * 100), "% of files complete", "!border-pine-800 !bg-pine-800 text-white"], [toVerify, "uploads waiting for you to verify", ""], [missing, "documents still missing", ""]].map(([n, l, c]) => (

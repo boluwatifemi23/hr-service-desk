@@ -4,6 +4,7 @@ import { nextWorkingDay, workingHoursBetween, waitingLabel } from "./time";
 import { notifyBirthday, notifyOnboardingOverdue, notifyRequest } from "./notify";
 import { isNull } from "drizzle-orm";
 import { runCultureRules } from "./culture";
+import { getEscalateTo } from "./settings";
 
 const { requests, requestEvents, automationLog, routes, employees, settings } = schema;
 export const HEAD_OF_HR = "e-folake";
@@ -38,6 +39,8 @@ export async function runAutomations(now: string) {
   const people = new Map((await db.select().from(employees).all()).map((e) => [e.id, e]));
   const routeMap = new Map((await db.select().from(routes).all()).map((r) => [r.type, r]));
   const open = await db.select().from(requests).where(inArray(requests.stage, ["submitted", "manager", "hr", "payroll"])).all();
+  const esc = people.get(await getEscalateTo());
+  const escLabel = esc ? `${esc.name}, ${esc.title}` : "the Head of HR";
 
   for (const r of open) {
     const route = routeMap.get(r.type);
@@ -65,8 +68,8 @@ export async function runAutomations(now: string) {
     // Rule 2: escalate anything stuck past the route's limit.
     if (!r.escalated && waited >= route.escalateHours) {
       await db.update(requests).set({ escalated: true }).where(eq(requests.id, r.id));
-      const msg = `escalated ${r.id} to Folake Adebayo, Head of HR, after ${waitingLabel(waited)} with ${assignee?.name ?? "the approver"}`;
-      await db.insert(requestEvents).values({ requestId: r.id, actor: "System", kind: "escalated", message: `Escalated to Folake Adebayo, Head of HR, after ${Math.round(waited)} working hours`, at: now });
+      const msg = `escalated ${r.id} to ${escLabel}, after ${waitingLabel(waited)} with ${assignee?.name ?? "the approver"}`;
+      await db.insert(requestEvents).values({ requestId: r.id, actor: "System", kind: "escalated", message: `Escalated to ${escLabel}, after ${Math.round(waited)} working hours`, at: now });
       await log("escalate", msg, now, r.id);
       await notifyRequest("escalated", r.id, now, { waited });
       fired++;

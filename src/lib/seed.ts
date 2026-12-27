@@ -4,11 +4,13 @@ import { db, schema } from "@/db";
 import { runAutomations } from "./automation";
 import { notifyRequest } from "./notify";
 import { seedCulture } from "./culture";
+import { TEMPLATE } from "./people";
+import { DEFAULTS } from "./settings";
 import { lt } from "drizzle-orm";
 import { addDays, isWorkingDay, parse, stamp, leaveSpan } from "./time";
 
 const NOW = "2027-01-07T09:00";
-const { departments, employees, requests, requestEvents, automationLog, settings, routes, notifications, outbox, onboardingTasks, staffDocuments } = schema;
+const { departments, employees, requests, requestEvents, automationLog, settings, routes, notifications, outbox, onboardingTasks, staffDocuments, auditLog } = schema;
 
 let seed = 7;
 const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
@@ -105,7 +107,7 @@ const nameOf = (id: string) => PEOPLE.find((p) => p[0] === id)?.[1] ?? "HR";
 
 export async function seedDemo() {
   seed = 7;
-  for (const t of [onboardingTasks, staffDocuments, notifications, outbox, requestEvents, automationLog, requests, employees, departments, routes, settings]) await db.delete(t);
+  for (const t of [auditLog, onboardingTasks, staffDocuments, notifications, outbox, requestEvents, automationLog, requests, employees, departments, routes, settings]) await db.delete(t);
 
   await db.insert(departments).values(DEPTS);
   await db.insert(employees).values(
@@ -115,7 +117,17 @@ export async function seedDemo() {
     })),
   );
   await db.insert(routes).values(ROUTES.map((r) => ({ ...r, steps: JSON.stringify(r.steps) })));
-  await db.insert(settings).values({ key: "now", value: NOW });
+  await db.insert(settings).values([
+    { key: "now", value: NOW },
+    ...Object.entries(DEFAULTS).map(([key, v]) => ({ key, value: typeof v === "string" ? v : JSON.stringify(v) })),
+  ]);
+  await db.insert(auditLog).values([
+    { actorId: "e-folake", actorName: "Folake Adebayo", area: "users", action: "Changed a role", detail: "Made Amaka Eze an HR admin", at: "2026-12-30T11:05" },
+    { actorId: "e-amaka", actorName: "Amaka Eze", area: "settings", action: "Edited a letter template", detail: "Bank letter, version 3", at: "2026-12-29T14:18" },
+    { actorId: "e-amaka", actorName: "Amaka Eze", area: "imports", action: "Imported staff from Excel", detail: "4 January hires added from jan-hires.xlsx", at: "2026-12-31T15:40" },
+    { actorId: "e-amaka", actorName: "Amaka Eze", area: "settings", action: "Changed an approval route", detail: "Record update: bank details: reminder 2 → 1 working day", at: "2027-01-05T09:12" },
+    { actorId: "e-folake", actorName: "Folake Adebayo", area: "microsoft365", action: "Connected Teams", detail: "Approval cards and celebration posts on", at: "2026-12-28T10:00" },
+  ]);
 
   const staff = PEOPLE.filter((p) => p[5] !== "head_hr" && p[6] < "2027-01-01").map((p) => p[0]);
   const reqRows: (typeof requests.$inferInsert)[] = [];
@@ -212,11 +224,6 @@ export async function seedDemo() {
   }
 
   // Onboarding checklists for the four new hires.
-  const TEMPLATE: [string, "hr" | "it" | "facilities" | "manager", number][] = [
-    ["Send offer pack and contract", "hr", -10], ["Create email and Microsoft 365 account", "it", -3], ["Prepare laptop", "it", -2],
-    ["Order ID card", "facilities", -2], ["Set up desk and access card", "facilities", -1], ["Welcome lunch with the team", "manager", 0],
-    ["HR induction", "hr", 1], ["Assign a buddy", "manager", 1], ["Pension and HMO enrolment", "hr", 5], ["30-day check-in", "manager", 30],
-  ];
   const STUCK = new Set(["e-funmi|Order ID card", "e-bola|Pension and HMO enrolment", "e-funmi|Assign a buddy"]);
   for (const hire of ["e-bola", "e-funmi", "e-kelechi", "e-yusuf"]) {
     const start = PEOPLE.find((p) => p[0] === hire)![6];

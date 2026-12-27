@@ -21,7 +21,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
   return (
     <div className="mx-auto flex max-w-[1400px] flex-col gap-6">
       <PageTitle eyebrow="Every action the system took, with who, what and when" title="Automation log">
-        <ExportCsv name={`automation-log-${a.now.slice(0, 10)}.csv`} rows={[["When", "Rule", "What happened", "Request"], ...a.list.map((x) => [x.at.replace("T", " "), RULE_LABEL[x.rule] ?? x.rule, `System ${x.message}`, x.requestId ?? ""])]} />
+        <ExportCsv name={`automation-log-${a.now.slice(0, 10)}.xlsx`} rows={[["When", "Rule", "What happened", "Request"], ...a.list.map((x) => [x.at.replace("T", " "), RULE_LABEL[x.rule] ?? x.rule, `System ${x.message}`, x.requestId ?? ""])]} />
       </PageTitle>
 
       <div className="grid gap-4 sm:grid-cols-3">
