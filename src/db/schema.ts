@@ -110,3 +110,76 @@ export const staffDocuments = sqliteTable("staff_documents", {
   updatedAt: text("updated_at"),
   remindedAt: text("reminded_at"),
 });
+
+export const events = sqliteTable("events", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  title: text("title").notNull(),
+  kind: text("kind", { enum: ["wellness", "fun", "learning", "townhall", "celebration"] }).notNull(),
+  date: text("date").notNull(), // YYYY-MM-DD
+  time: text("time").notNull(), // HH:MM
+  location: text("location").notNull(),
+  description: text("description").notNull().default(""),
+  postedAt: text("posted_at"),
+});
+
+export const announcements = sqliteTable("announcements", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  title: text("title").notNull(),
+  body: text("body").notNull(),
+  audience: text("audience").notNull(), // JSON: ["all"] or department ids
+  channels: text("channels").notNull(), // JSON: ["email","teams","app"]
+  sendAt: text("send_at").notNull(),
+  sentAt: text("sent_at"),
+  reach: integer("reach").notNull().default(0),
+  createdBy: text("created_by").notNull(),
+});
+
+export const shoutouts = sqliteTable("shoutouts", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  fromId: text("from_id").notNull(),
+  toId: text("to_id").notNull(),
+  value: text("value").notNull(),
+  message: text("message").notNull(),
+  at: text("at").notNull(),
+  featured: integer("featured", { mode: "boolean" }).notNull().default(false),
+  claps: integer("claps").notNull().default(0),
+});
+
+export const surveys = sqliteTable("surveys", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  title: text("title").notNull(),
+  questions: text("questions").notNull(), // JSON [{id, text}]
+  openAt: text("open_at").notNull(),
+  closeAt: text("close_at").notNull(),
+  status: text("status", { enum: ["open", "closed"] }).notNull(),
+});
+
+/** Who has answered (for reminders) is kept apart from what they answered (anonymous). */
+export const surveyParticipation = sqliteTable("survey_participation", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  surveyId: integer("survey_id").notNull(),
+  employeeId: text("employee_id").notNull(),
+});
+
+export const surveyResponses = sqliteTable("survey_responses", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  surveyId: integer("survey_id").notNull(),
+  departmentId: text("department_id").notNull(),
+  answers: text("answers").notNull(), // JSON {qid: 1..5}
+  comment: text("comment"),
+});
+
+export const interviews = sqliteTable("interviews", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  candidate: text("candidate").notNull(),
+  email: text("email").notNull(),
+  role: text("role").notNull(),
+  panel: text("panel").notNull(), // JSON employee ids
+  date: text("date").notNull(),
+  time: text("time").notNull(),
+  minutes: integer("minutes").notNull(),
+  location: text("location").notNull(),
+  status: text("status", { enum: ["scheduled", "done", "cancelled"] }).notNull(),
+  remindedAt: text("reminded_at"),
+  createdAt: text("created_at").notNull(),
+});

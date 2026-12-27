@@ -26,13 +26,13 @@ function facts(r: Req, requester?: Emp) {
   return [["Reference", r.id], ["Request", r.title], ...(requester ? [["From", requester.name]] : []), ...Object.entries(d).slice(0, 4)];
 }
 
-async function push(n: { to: Emp; kind: string; title: string; body: string; link: string; requestId?: string; at: string }) {
+export async function push(n: { to: Emp; kind: string; title: string; body: string; link: string; requestId?: string; at: string }) {
   await db.insert(notifications).values({ recipientId: n.to.id, kind: n.kind, title: n.title, body: n.body, link: n.link, requestId: n.requestId, at: n.at });
 }
-async function mail(m: { to: Emp; subject: string; body: string; facts?: string[][]; cta?: string; link?: string; requestId?: string; at: string }) {
+export async function mail(m: { to: Emp; subject: string; body: string; facts?: string[][]; cta?: string; link?: string; requestId?: string; at: string }) {
   await db.insert(outbox).values({ channel: "email", toId: m.to.id, toLabel: mailbox(m.to), subject: m.subject, body: m.body, facts: JSON.stringify(m.facts ?? []), cta: m.cta, link: m.link, requestId: m.requestId, at: m.at });
 }
-async function teams(m: { to?: Emp; channel?: string; subject: string; body: string; facts?: string[][]; cta?: string; link?: string; requestId?: string; at: string }) {
+export async function teams(m: { to?: Emp; channel?: string; subject: string; body: string; facts?: string[][]; cta?: string; link?: string; requestId?: string; at: string }) {
   await db.insert(outbox).values({ channel: "teams", toId: m.to?.id ?? null, toLabel: m.to ? m.to.name : m.channel ?? "#general", subject: m.subject, body: m.body, facts: JSON.stringify(m.facts ?? []), cta: m.cta, link: m.link, requestId: m.requestId, at: m.at });
 }
 

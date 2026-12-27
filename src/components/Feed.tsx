@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
-import { Bell, CalendarHeart, CornerDownRight, FileWarning, Send, Siren, UserPlus } from "lucide-react";
+import { Bell, CalendarHeart, CornerDownRight, FileWarning, PartyPopper, Send, Siren, UserPlus } from "lucide-react";
 import { fmtWhen } from "@/lib/time";
 
 const ICON: Record<string, { icon: typeof Bell; cls: string }> = {
@@ -11,6 +11,7 @@ const ICON: Record<string, { icon: typeof Bell; cls: string }> = {
   birthday: { icon: CalendarHeart, cls: "bg-saffron-100 text-saffron-700" },
   onboarding: { icon: UserPlus, cls: "bg-pine-50 text-pine-700" },
   notify: { icon: Send, cls: "bg-pine-50 text-pine-700" },
+  culture: { icon: PartyPopper, cls: "bg-saffron-100 text-saffron-700" },
 };
 
 export function Feed({ items, now }: { items: { id: number; rule: string; message: string; at: string }[]; now: string }) {

@@ -3,7 +3,7 @@ import clsx from "clsx";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClipboardList, Home, LayoutDashboard, Plus, UserRound, Users } from "lucide-react";
+import { ClipboardList, Heart, Home, LayoutDashboard, Plus, UserRound, Users } from "lucide-react";
 import { DemoClock } from "@/components/shell/DemoClock";
 import { ViewAs } from "@/components/shell/ViewAs";
 import { Bell } from "@/components/notify/Bell";
@@ -19,6 +19,7 @@ export function EssShell({ children, viewer, now, notes }: { children: React.Rea
     { href: "/ess/requests", label: "Requests", icon: ClipboardList },
     { href: "/ess/new", label: "New", icon: Plus, big: true },
     ...(viewer.role === "manager" ? [{ href: "/ess/team", label: "Team", icon: Users, badge: viewer.teamPending }] : []),
+    { href: "/ess/culture", label: "Culture", icon: Heart },
     { href: "/ess/profile", label: "Me", icon: UserRound },
   ] as { href: string; label: string; icon: typeof Home; exact?: boolean; big?: boolean; badge?: number }[];
   const on = (t: (typeof tabs)[number]) => (t.exact ? path === t.href : path.startsWith(t.href));
@@ -66,7 +67,7 @@ export function EssShell({ children, viewer, now, notes }: { children: React.Rea
                 <Plus size={26} strokeWidth={2.5} />
               </Link>
             ) : (
-              <Link key={t.href} href={t.href} className={clsx("relative flex min-h-14 min-w-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold", on(t) ? "text-pine-800" : "text-muted")}>
+              <Link key={t.href} href={t.href} className={clsx("relative flex min-h-14 min-w-12 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold", on(t) ? "text-pine-800" : "text-muted")}>
                 <t.icon size={21} strokeWidth={on(t) ? 2.4 : 1.8} />
                 {t.label}
                 {on(t) && <motion.span layoutId="ess-dot" className="absolute bottom-0.5 h-1 w-5 rounded-full bg-saffron-400" />}

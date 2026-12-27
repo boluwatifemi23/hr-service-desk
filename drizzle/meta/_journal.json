@@ -22,6 +22,13 @@
       "when": 1798378000000,
       "tag": "0002_onboarding_documents",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1798379000000,
+      "tag": "0003_culture",
+      "breakpoints": true
     }
   ]
 }

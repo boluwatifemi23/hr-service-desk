@@ -110,7 +110,7 @@ export function MixDoughnut({ mix }: { mix: { label: string; value: number }[] }
   return <ChartCanvas config={config as unknown as ChartConfiguration} height={260} label="Requests by type this month" />;
 }
 
-const RULE_COLORS: Record<string, string> = { route: PINE_MID, remind: SAFFRON, escalate: "#c2412d", docs: "#fbc44f", birthday: "#a9d0c6", notify: PINE, onboarding: "#75b2a3" };
+const RULE_COLORS: Record<string, string> = { route: PINE_MID, remind: SAFFRON, escalate: "#c2412d", docs: "#fbc44f", birthday: "#a9d0c6", notify: PINE, onboarding: "#75b2a3", culture: "#ee9612" };
 
 /** Automations per day, stacked by rule. */
 export function ActivityChart({ perDay, rules }: { perDay: Record<string, string | number>[]; rules: { rule: string; label: string }[] }) {
@@ -129,4 +129,26 @@ export function ActivityChart({ perDay, rules }: { perDay: Record<string, string
     },
   };
   return <ChartCanvas config={config} height={240} label="Automations per day by rule" />;
+}
+
+/** Favourable score and participation by month. */
+export function PulseTrend({ points }: { points: { label: string; overall: number; participation: number }[] }) {
+  const config: ChartConfiguration = {
+    type: "line",
+    data: {
+      labels: points.map((p) => p.label),
+      datasets: [
+        { label: "Favourable %", data: points.map((p) => p.overall), borderColor: PINE, backgroundColor: PINE, borderWidth: 3, tension: 0.35, pointRadius: 5, pointBackgroundColor: "#fff", pointBorderWidth: 2 },
+        { label: "Took part %", data: points.map((p) => p.participation), borderColor: SAFFRON, backgroundColor: SAFFRON, borderWidth: 2, borderDash: [6, 5], tension: 0.35, pointRadius: 4, pointBackgroundColor: "#fff", pointBorderWidth: 2 },
+      ],
+    },
+    options: {
+      maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      animation: { duration: 1400, easing: "easeOutQuart" },
+      plugins: { legend: { position: "bottom", labels: { usePointStyle: true, boxWidth: 8, padding: 14 } }, tooltip },
+      scales: { x: { grid: { display: false } }, y: { min: 0, max: 100, grid: { color: GRID }, border: { display: false }, ticks: { callback: (v) => `${v}%` } } },
+    },
+  };
+  return <ChartCanvas config={config} height={220} label="Pulse score and participation by month" />;
 }

@@ -208,7 +208,7 @@ export async function getOutbox(opts: { channel?: string; toId?: string; request
 }
 
 export const RULE_LABEL: Record<string, string> = {
-  route: "Routing", remind: "Reminders", escalate: "Escalations", docs: "Document chasers", birthday: "Celebrations", notify: "Requester updates", onboarding: "Onboarding",
+  route: "Routing", remind: "Reminders", escalate: "Escalations", docs: "Document chasers", birthday: "Celebrations", notify: "Requester updates", onboarding: "Onboarding", culture: "People & Culture",
 };
 
 export async function getActivity(opts: { rule?: string; day?: string; q?: string }) {

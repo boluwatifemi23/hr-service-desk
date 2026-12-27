@@ -25,7 +25,7 @@ const NAV: Item[] = [
   { href: "/leave", label: "Leave calendar", short: "Leave", icon: CalendarDays, roles: HRR },
   { href: "/onboarding", label: "Onboarding", icon: UserPlus, roles: HRR },
   { href: "/documents", label: "Documents", short: "Docs", icon: FileCheck2, roles: HRR },
-  { href: "/culture", label: "People & Culture", short: "Culture", icon: CalendarHeart, soon: true, roles: ALL },
+  { href: "/culture", label: "People & Culture", short: "Culture", icon: CalendarHeart, roles: HRR },
   { href: "/directory", label: "Directory", icon: Users, soon: true, roles: ALL },
   { href: "/admin", label: "Settings", icon: Settings, soon: true, roles: HRR },
 ];

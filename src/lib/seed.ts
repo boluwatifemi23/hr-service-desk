@@ -3,6 +3,7 @@
 import { db, schema } from "@/db";
 import { runAutomations } from "./automation";
 import { notifyRequest } from "./notify";
+import { seedCulture } from "./culture";
 import { lt } from "drizzle-orm";
 import { addDays, isWorkingDay, parse, stamp, leaveSpan } from "./time";
 
@@ -238,6 +239,8 @@ export async function seedDemo() {
     const st = GAPS[id]?.[kind] ?? "verified";
     return { employeeId: id, kind, status: st, fileName: st === "missing" ? null : `${kind}-${id.slice(2)}.pdf`, updatedAt: st === "missing" ? null : "2027-01-05T10:00" };
   })));
+
+  await seedCulture(NOW, rand);
 
   // Backfill the bells and the outbox so the demo opens with real history.
   for (const r of reqRows) {

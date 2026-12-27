@@ -11,7 +11,7 @@ Requests, approvals, reminders, escalations and People & Culture for HR teams. A
 ## Run it (Windows cmd)
 ```
 cd /d C:\Users\Hello
-tar -xf "%USERPROFILE%\Downloads\hr-service-desk-stage4.zip" -C .
+tar -xf "%USERPROFILE%\Downloads\hr-service-desk-stage5.zip" -C .
 cd hr-service-desk
 npm install
 npm run db:setup
@@ -36,6 +36,11 @@ Use **Viewing as** (top right) to switch between Amaka (HR officer), Tunde (line
 - **Leave calendar** (`/leave`) shows who is off each day, flags clashes inside a team, and lists balances with Excel export. Managers see their team's calendar and clash warnings on the Team tab.
 - **Onboarding** (`/onboarding`) has a checklist per new hire; overdue tasks go back to their owner automatically.
 - **Documents** (`/documents`) tracks every staff file. Staff upload from their profile in the portal, HR verifies with one click, and reminders go out by email.
+
+## People & Culture
+- HR (`/culture`): culture calendar with events, birthdays, anniversaries, joiners and interviews; announcements to chosen departments with live reach, by Outlook, Teams and in-app, now or scheduled; a shout-outs wall with a weekly feature; anonymous pulse surveys with a monthly trend and department heatmap (hidden below 3 answers); interview scheduling with Outlook invites.
+- Portal (`/ess/culture`): announcements, upcoming events, give a shout-out, take the pulse survey (`/ess/pulse/<id>`).
+- Automations: scheduled announcements go out on time, today's events are posted in Teams, interview reminders go the working day before, surveys close on their deadline.
 
 ## Try the automation
 On the dashboard press **+1 working day**. The demo clock moves to the next working day and the engine runs: it routes new requests, reminds approvers, escalates late ones to the Head of HR, chases missing documents and posts birthdays. Weekends and Nigerian public holidays are skipped.

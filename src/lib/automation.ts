@@ -3,6 +3,7 @@ import { db, schema } from "@/db";
 import { nextWorkingDay, workingHoursBetween, waitingLabel } from "./time";
 import { notifyBirthday, notifyOnboardingOverdue, notifyRequest } from "./notify";
 import { isNull } from "drizzle-orm";
+import { runCultureRules } from "./culture";
 
 const { requests, requestEvents, automationLog, routes, employees, settings } = schema;
 export const HEAD_OF_HR = "e-folake";
@@ -117,6 +118,7 @@ export async function runAutomations(now: string) {
       }
     }
   }
+  fired += await runCultureRules(now);
   return fired;
 }
 

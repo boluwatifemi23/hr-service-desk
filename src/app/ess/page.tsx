@@ -7,6 +7,7 @@ import { getEssHome, getMyRequests } from "@/lib/data";
 import { getBalances } from "@/lib/leave";
 import { fmtDay, waitingLabel } from "@/lib/time";
 import { getViewer } from "@/lib/viewer";
+import { getCalendar, getShoutouts, getSurveys, hasAnswered } from "@/lib/culture";
 
 export const metadata = { title: "Home" };
 const STEP: Record<string, string> = { manager: "Manager", hr: "HR", payroll: "Payroll" };
@@ -21,6 +22,11 @@ export default async function EssHome() {
   const viewer = await getViewer();
   const [{ now, me, manager, celebrations }, { list }, balances] = await Promise.all([getEssHome(viewer), getMyRequests(viewer), getBalances(viewer.id)]);
   const open = list.filter((r) => !["done", "rejected"].includes(r.stage));
+  const [cal, shouts, surveys] = await Promise.all([getCalendar(now.slice(0, 7)), getShoutouts(10), getSurveys()]);
+  const nextEvent = cal.find((c) => c.date >= now.slice(0, 10) && !["birthday", "anniversary", "joiner", "interview"].includes(c.kind));
+  const featured = shouts.find((s) => s.featured);
+  const pulse = surveys.find((s) => s.status === "open");
+  const pulseTodo = pulse && !(await hasAnswered(pulse.id, viewer.id)) ? pulse : null;
   const hour = Number(now.slice(11, 13));
   const isBirthday = me.birthday === now.slice(5, 10);
 
@@ -35,6 +41,21 @@ export default async function EssHome() {
         <p className="mt-2 max-w-md text-pine-100/80">{open.length ? `${open.length} of your requests ${open.length === 1 ? "is" : "are"} moving. You'll hear from us at each step.` : "Nothing pending. Anything you need from HR starts here."}</p>
         {manager && <p className="mt-5 inline-flex items-center gap-2 rounded-full bg-white/10 py-1 pl-1 pr-3 text-sm"><Avatar name={manager.name} size={26} />Your manager: {manager.name}</p>}
       </section>
+
+      {pulseTodo && (
+        <Link href={`/ess/pulse/${pulseTodo.id}`} className="flex items-center gap-4 rounded-3xl bg-saffron-400 p-5 text-pine-950 transition hover:-translate-y-0.5">
+          <span className="text-3xl">📊</span>
+          <span className="min-w-0 flex-1"><span className="block font-display text-lg font-semibold">{pulseTodo.title}: 1 minute, anonymous</span><span className="block text-sm">Tell us how things are going.</span></span>
+          <ArrowRight className="shrink-0" />
+        </Link>
+      )}
+      {featured && (
+        <Link href="/ess/culture" className="flex items-center gap-4 rounded-3xl border border-line bg-white p-5 transition hover:shadow-lg">
+          <span className="text-3xl">🏆</span>
+          <span className="min-w-0 flex-1"><span className="block text-xs font-semibold uppercase tracking-wide text-saffron-700">Shout-out of the week</span><span className="block font-semibold">{featured.to}: {featured.value}</span><span className="line-clamp-1 block text-sm text-muted">“{featured.message}”</span></span>
+          <ArrowRight className="shrink-0 text-muted" />
+        </Link>
+      )}
 
       <section>
         <h2 className="font-display text-xl font-semibold">What do you need?</h2>
@@ -100,10 +121,12 @@ export default async function EssHome() {
                   <span className="text-sm font-semibold text-muted">{c.when}</span>
                 </div>
               ))}
-              <div className="flex items-center gap-3 p-4">
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-pine-50 text-pine-700"><PartyPopper size={18} /></span>
-                <div><p className="font-semibold">Fun Friday: games and small chops</p><p className="text-sm text-muted">Friday, 4:00pm, 3rd floor lounge</p></div>
-              </div>
+              {nextEvent && (
+                <Link href="/ess/culture" className="flex items-center gap-3 p-4 hover:bg-paper">
+                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-pine-50 text-pine-700"><PartyPopper size={18} /></span>
+                  <div><p className="font-semibold">{nextEvent.title}</p><p className="text-sm text-muted">{fmtDay(nextEvent.date + "T09:00")}, {nextEvent.time} · {nextEvent.place}</p></div>
+                </Link>
+              )}
             </Card>
           </section>
         </div>
