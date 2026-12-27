@@ -42,7 +42,7 @@ export function ViewAs({ viewerId }: { viewerId: string }) {
     <div ref={ref} className="relative">
       <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" className="flex min-h-11 items-center gap-2 rounded-xl border border-line bg-white py-1 pl-1 pr-2.5 text-left text-sm transition hover:border-pine-300">
         <Avatar name={me.name} size={34} />
-        <span className="hidden leading-tight lg:block">
+        <span className="hidden whitespace-nowrap leading-tight xl:block">
           <span className="block text-[11px] text-muted">Viewing as</span>
           <span className="block font-semibold">{me.name.split(" ")[0]} · {me.label}</span>
         </span>

@@ -7,7 +7,7 @@ import { FastForward, Zap } from "lucide-react";
 import { advanceDay } from "@/lib/actions";
 import { fmtDay } from "@/lib/time";
 
-export function DemoClock({ now }: { now: string }) {
+export function DemoClock({ now, compact = false }: { now: string; compact?: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [toast, setToast] = useState<{ fired: number; day: string } | null>(null);
@@ -25,11 +25,11 @@ export function DemoClock({ now }: { now: string }) {
   return (
     <>
       <div className="flex items-center gap-1 rounded-xl border border-line bg-white p-1 pl-3 text-sm">
-        <span className="hidden text-muted sm:inline">Demo clock</span>
+        {!compact && <span className="hidden whitespace-nowrap text-muted sm:inline">Demo clock</span>}
         <motion.span key={now} initial={{ y: -8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="font-semibold tabular whitespace-nowrap sm:ml-1">{fmtDay(now)}</motion.span>
         <button onClick={go} disabled={pending} className="ml-1 inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-pine-800 px-3 font-semibold text-white transition hover:bg-pine-700 disabled:opacity-60">
           <FastForward size={15} className={pending ? "animate-pulse" : ""} />
-          <span className="hidden sm:inline">+1 working day</span><span className="sm:hidden">+1 day</span>
+          {compact ? <span className="whitespace-nowrap">+1 day</span> : <><span className="hidden whitespace-nowrap sm:inline">+1 working day</span><span className="sm:hidden">+1 day</span></>}
         </button>
       </div>
       {mounted && createPortal(

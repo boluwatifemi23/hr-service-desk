@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  Bell, CalendarHeart, CheckCheck, ClipboardList, Inbox, LayoutDashboard, Menu, Plus, Search, Settings, Sparkles, UserPlus, Users, X,
+  Bell, CalendarHeart, CheckCheck, Inbox, LayoutDashboard, Menu, Search, Settings, Smartphone, Sparkles, UserPlus, Users, X,
 } from "lucide-react";
 import { DemoClock } from "./DemoClock";
 import { ViewAs } from "./ViewAs";
@@ -16,10 +16,8 @@ const ALL: Role[] = ["hr_admin", "head_hr", "manager", "staff"];
 const HRR: Role[] = ["hr_admin", "head_hr"];
 const NAV: Item[] = [
   { href: "/dashboard", label: "Dashboard", short: "Home", icon: LayoutDashboard, roles: HRR },
-  { href: "/me", label: "My requests", short: "Mine", icon: ClipboardList, roles: ["manager", "staff"] },
-  { href: "/requests/new", label: "New request", short: "New", icon: Plus, roles: ["hr_admin", "manager", "staff"] },
-  { href: "/approvals", label: "Approvals", icon: CheckCheck, roles: ["hr_admin", "head_hr", "manager"] },
-  { href: "/requests", label: "All requests", short: "Requests", icon: Inbox, roles: ["hr_admin", "head_hr", "manager"] },
+  { href: "/approvals", label: "Approvals", icon: CheckCheck, roles: HRR },
+  { href: "/requests", label: "All requests", short: "Requests", icon: Inbox, roles: HRR },
   { href: "/onboarding", label: "Onboarding", icon: UserPlus, soon: true, roles: HRR },
   { href: "/culture", label: "People & Culture", short: "Culture", icon: CalendarHeart, soon: true, roles: ALL },
   { href: "/directory", label: "Directory", icon: Users, soon: true, roles: ALL },
@@ -66,7 +64,7 @@ type ViewerLite = { id: string; name: string; title: string; role: Role };
 export function AppShell({ children, now, inboxCount, viewer }: { children: React.ReactNode; now: string; inboxCount: number; viewer: ViewerLite }) {
   const path = usePathname();
   const nav = NAV.filter((n) => n.roles.includes(viewer.role));
-  const mobile = nav.filter((n) => !n.soon).slice(0, 3).concat(nav.find((n) => n.href === "/culture") ?? []);
+  const mobile = nav.filter((n) => !n.soon).slice(0, 3).concat({ href: "/ess", label: "My portal", short: "Me", icon: Smartphone, roles: ALL });
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [path]);
   useEffect(() => {
@@ -79,7 +77,10 @@ export function AppShell({ children, now, inboxCount, viewer }: { children: Reac
       <aside className="grain relative hidden h-dvh flex-col gap-8 overflow-hidden bg-pine-900 px-4 py-6 lg:sticky lg:top-0 lg:flex">
         <div className="px-2"><Logo /></div>
         <nav aria-label="Main"><NavList path={path} inboxCount={inboxCount} nav={nav} /></nav>
-        <div className="mt-auto flex items-center gap-3 rounded-2xl bg-white/5 p-3">
+        <Link href="/ess" className="mt-auto flex min-h-11 items-center gap-3 rounded-xl border border-white/10 px-3 text-sm font-semibold text-pine-100 transition hover:bg-white/5">
+          <Smartphone size={18} /> Open my employee portal
+        </Link>
+        <div className="flex items-center gap-3 rounded-2xl bg-white/5 p-3">
           <span className="grid h-10 w-10 place-items-center rounded-full bg-pine-200 font-semibold text-pine-900">{viewer.name.split(" ").map((p) => p[0]).join("")}</span>
           <div className="min-w-0 text-sm">
             <p className="truncate font-semibold text-white">{viewer.name}</p>
@@ -103,6 +104,7 @@ export function AppShell({ children, now, inboxCount, viewer }: { children: Reac
                 <button onClick={() => setOpen(false)} className="grid h-11 w-11 place-items-center rounded-xl text-white hover:bg-white/10" aria-label="Close menu"><X /></button>
               </div>
               <NavList path={path} onNavigate={() => setOpen(false)} inboxCount={inboxCount} nav={nav} />
+              <Link href="/ess" className="flex min-h-11 items-center gap-3 rounded-xl border border-white/10 px-3 text-sm font-semibold text-pine-100"><Smartphone size={18} /> Open my employee portal</Link>
             </motion.aside>
           </>
         )}

@@ -73,19 +73,7 @@ export async function getDashboard() {
 
   const people = await db.select().from(employees).all();
   const newHires = people.filter((e) => e.startDate >= addDays(now, -21) && e.startDate <= addDays(now, 21)).sort((a, b) => a.startDate.localeCompare(b.startDate));
-  const soon = Array.from({ length: 14 }, (_, i) => addDays(now, i).slice(5, 10));
-  const celebrations = people
-    .flatMap((e) => {
-      const out: { name: string; what: string; when: string; order: number }[] = [];
-      const bi = soon.indexOf(e.birthday);
-      if (bi >= 0) out.push({ name: e.name, what: "Birthday", when: bi === 0 ? "Today" : monthLabel(addDays(now, bi)), order: bi });
-      const ai = soon.indexOf(e.startDate.slice(5, 10));
-      const years = parse(now).getUTCFullYear() - parse(e.startDate).getUTCFullYear();
-      if (ai >= 0 && years > 0) out.push({ name: e.name, what: `${years}-year work anniversary`, when: ai === 0 ? "Today" : monthLabel(addDays(now, ai)), order: ai });
-      return out;
-    })
-    .sort((a, b) => a.order - b.order)
-    .slice(0, 5);
+  const celebrations = celebrationsFrom(people, now);
 
   return {
     now,
@@ -152,4 +140,39 @@ export async function getRequest(id: string) {
   const route = await db.select().from(routes).where(eq(routes.type, row.type)).get();
   const requester = await db.select().from(employees).where(eq(employees.id, row.requesterId)).get();
   return { now, item, events, steps: route ? (JSON.parse(route.steps) as string[]) : ["hr"], requester };
+}
+
+export function celebrationsFrom(people: Employee[], now: string) {
+  const soon = Array.from({ length: 14 }, (_, i) => addDays(now, i).slice(5, 10));
+  return people
+    .flatMap((e) => {
+      const out: { name: string; what: string; when: string; order: number }[] = [];
+      const bi = soon.indexOf(e.birthday);
+      if (bi >= 0) out.push({ name: e.name, what: "Birthday", when: bi === 0 ? "Today" : monthLabel(addDays(now, bi)), order: bi });
+      const ai = soon.indexOf(e.startDate.slice(5, 10));
+      const years = parse(now).getUTCFullYear() - parse(e.startDate).getUTCFullYear();
+      if (ai >= 0 && years > 0) out.push({ name: e.name, what: `${years}-year work anniversary`, when: ai === 0 ? "Today" : monthLabel(addDays(now, ai)), order: ai });
+      return out;
+    })
+    .sort((a, b) => a.order - b.order)
+    .slice(0, 5);
+}
+
+export async function getEssHome(v: Viewer) {
+  const now = await getNow();
+  const people = await db.select().from(employees).all();
+  const me = people.find((p) => p.id === v.id)!;
+  const manager = me.managerId ? people.find((p) => p.id === me.managerId) : undefined;
+  const team = people.filter((p) => p.managerId === v.id);
+  const dept = await db.select().from(departments).where(eq(departments.id, me.departmentId)).get();
+  return { now, me, manager, team, dept: dept?.name ?? "", celebrations: celebrationsFrom(people, now) };
+}
+
+export async function getTeam(v: Viewer) {
+  const now = await getNow();
+  const team = await db.select().from(employees).where(eq(employees.managerId, v.id)).all();
+  const ids = team.map((t) => t.id);
+  const rows = ids.length ? await db.select().from(requests).where(inArray(requests.requesterId, ids)).orderBy(desc(requests.createdAt)).all() : [];
+  const list = await decorate(rows, now);
+  return { now, team, pending: list.filter((r) => r.stage === "manager" && r.assigneeId === v.id), recent: list.filter((r) => !(r.stage === "manager" && r.assigneeId === v.id)).slice(0, 8) };
 }

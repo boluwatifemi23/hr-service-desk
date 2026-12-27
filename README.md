@@ -19,8 +19,12 @@ npm run dev
 ```
 Open http://localhost:3000. `npm run db:setup` also resets the demo at any time.
 
+## Two connected apps
+- **HR console** (`/dashboard`, `/approvals`, `/requests`): for HR officers and the Head of HR.
+- **People portal / ESS** (`/ess`): for every employee. Staff raise and track requests; managers approve their team on the Team tab. HR staff use it too for their own leave.
+
 ## Try the roles
-Use **Viewing as** (top right) to switch between Amaka (HR officer), Tunde (line manager), Chidinma (staff) and Folake (Head of HR). Chidinma raises a request at **New request**, Tunde approves it, Amaka approves or rejects it with a reason, and Chidinma tracks it on **My requests**. **Reset demo data** in the same menu puts everything back.
+Use **Viewing as** (top right) to switch between Amaka (HR officer), Tunde (line manager), Chidinma (staff) and Folake (Head of HR). Chidinma raises a request in the portal, Tunde approves it on his Team tab, Amaka approves or rejects it with a reason in the HR console, and Chidinma tracks it in the portal. **Reset demo data** in the same menu puts everything back.
 
 ## Try the automation
 On the dashboard press **+1 working day**. The demo clock moves to the next working day and the engine runs: it routes new requests, reminds approvers, escalates late ones to the Head of HR, chases missing documents and posts birthdays. Weekends and Nigerian public holidays are skipped.

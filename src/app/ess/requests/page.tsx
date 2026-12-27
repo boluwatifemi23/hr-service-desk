@@ -7,7 +7,6 @@ import { getMyRequests } from "@/lib/data";
 import { getBalances } from "@/lib/leave";
 import { fmtDay, fmtTime, waitingLabel } from "@/lib/time";
 import { getViewer } from "@/lib/viewer";
-import { redirect } from "next/navigation";
 
 export const metadata = { title: "My requests" };
 const STEP: Record<string, string> = { manager: "Manager", hr: "HR", payroll: "Payroll" };
@@ -15,7 +14,6 @@ const TABS = [["all", "All"], ["open", "In progress"], ["closed", "Closed"]] as 
 
 export default async function Me({ searchParams }: { searchParams: Promise<{ f?: string; new?: string }> }) {
   const viewer = await getViewer();
-  if (viewer.role === "head_hr") redirect("/dashboard");
   const { f = "all", new: fresh } = await searchParams;
   const { now, list: all } = await getMyRequests(viewer);
   const balances = await getBalances(viewer.id);
@@ -23,13 +21,13 @@ export default async function Me({ searchParams }: { searchParams: Promise<{ f?:
   const openCount = all.filter((r) => !["done", "rejected"].includes(r.stage)).length;
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <div className="grain relative overflow-hidden rounded-3xl bg-pine-900 p-6 text-white sm:p-8">
         <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-saffron-400/30 blur-3xl" />
         <p className="text-sm text-pine-200">{fmtDay(now)} · {fmtTime(now)}</p>
         <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight sm:text-4xl">Hi {viewer.name.split(" ")[0]}, {openCount ? `${openCount} request${openCount === 1 ? " is" : "s are"} moving` : "nothing is pending"}</h1>
         <p className="mt-2 max-w-md text-pine-100/80">Track every request like a parcel. You get an email and a Teams message at each step.</p>
-        <Link href="/requests/new" className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-2xl bg-saffron-400 px-5 font-semibold text-pine-950 transition hover:bg-saffron-300">
+        <Link href="/ess/new" className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-2xl bg-saffron-400 px-5 font-semibold text-pine-950 transition hover:bg-saffron-300">
           <Plus size={18} /> New request
         </Link>
       </div>
@@ -70,7 +68,7 @@ export default async function Me({ searchParams }: { searchParams: Promise<{ f?:
           const current = r.stage === "submitted" ? 0 : r.stage === "done" ? labels.length - 1 : r.stage === "rejected" ? Math.min(labels.length - 2, 1 + r.approvals) : r.steps.indexOf(r.stage) + 1;
           return (
             <Reveal key={r.id} delay={Math.min(i, 4) * 0.05}>
-              <Link href={`/requests/${r.id}`} className={`block rounded-2xl border bg-white p-5 transition hover:-translate-y-0.5 hover:shadow-lg ${fresh === r.id ? "border-saffron-400 ring-4 ring-saffron-100" : "border-line"}`}>
+              <Link href={`/ess/requests/${r.id}`} className={`block rounded-2xl border bg-white p-5 transition hover:-translate-y-0.5 hover:shadow-lg ${fresh === r.id ? "border-saffron-400 ring-4 ring-saffron-100" : "border-line"}`}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-semibold">{r.title}</p>

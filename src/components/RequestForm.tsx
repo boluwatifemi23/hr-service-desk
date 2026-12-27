@@ -65,12 +65,13 @@ function workingDays(a: string, b: string) {
   return n;
 }
 
-export function RequestForm({ now, balances, firstName }: { now: string; balances: { type: string; left: number; entitled: number }[]; firstName: string }) {
+export function RequestForm({ now, balances, firstName, preset }: { now: string; balances: { type: string; left: number; entitled: number }[]; firstName: string; preset?: string }) {
   const router = useRouter();
-  const [step, setStep] = useState(0);
+  const initial = TYPES.find((t) => t.type === preset) ?? null;
+  const [step, setStep] = useState(initial ? 1 : 0);
   const [dir, setDir] = useState(1);
-  const [def, setDef] = useState<TypeDef | null>(null);
-  const [vals, setVals] = useState<Record<string, string>>({});
+  const [def, setDef] = useState<TypeDef | null>(initial);
+  const [vals, setVals] = useState<Record<string, string>>(initial ? Object.fromEntries(initial.fields.map((f) => [f.key, f.options ? f.options[0] : ""])) : {});
   const [later, setLater] = useState(false);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -105,6 +106,7 @@ export function RequestForm({ now, balances, firstName }: { now: string; balance
     start(async () => {
       if (!def) return;
       const details: Record<string, string> = { ...vals };
+      for (const f of def.fields) if (f.kind === "date" && details[f.key]) details[f.key] = nice(details[f.key]);
       if (isLeave) details.Dates = from === to ? nice(from) : `${nice(from)} – ${nice(to)}`;
       const r = await createRequest({ type: def.type, title, details, missingDocs: docNeeded, days: isLeave ? days : undefined });
       if (!r.ok) return setError(r.error);
@@ -148,7 +150,7 @@ export function RequestForm({ now, balances, firstName }: { now: string; balance
           Your reference is <span className="font-mono font-semibold text-ink">{done}</span>. It went straight to {def?.route.startsWith("Manager") ? "your manager" : "HR"}, and you'll get an update at each step.
         </motion.p>
         <motion.div initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.4 }} className="mt-8 flex flex-wrap justify-center gap-3">
-          <Link href={`/me?new=${done}`} className="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-pine-800 px-5 font-semibold text-white">Track it <ArrowRight size={16} /></Link>
+          <Link href={`/ess/requests?new=${done}`} className="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-pine-800 px-5 font-semibold text-white">Track it <ArrowRight size={16} /></Link>
           <button onClick={() => { setDone(null); setDef(null); go(0); }} className="min-h-12 rounded-2xl border border-line bg-white px-5 font-semibold">Make another request</button>
         </motion.div>
       </div>
@@ -213,7 +215,7 @@ export function RequestForm({ now, balances, firstName }: { now: string; balance
                         <input type="date" min={from || today} value={to} onChange={(e) => setTo(e.target.value)} className="mt-1.5 min-h-12 w-full rounded-xl border border-line px-3.5 outline-none focus:border-pine-500 focus:ring-4 focus:ring-pine-100" />
                       </label>
                     </div>
-                    {bal && (
+                    {bal && from && to && (
                       <div className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl bg-paper p-3 text-sm">
                         <motion.span key={days} initial={{ scale: 1.3 }} animate={{ scale: 1 }} className="font-display text-2xl font-semibold tabular text-pine-800">{days}</motion.span>
                         <span className="text-muted">working day{days === 1 ? "" : "s"}{holidaysIn ? `, public holiday skipped` : ""} · weekends don't count</span>
