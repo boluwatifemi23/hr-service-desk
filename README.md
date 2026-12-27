@@ -1,0 +1,38 @@
+# HR Service Desk
+
+Requests, approvals, reminders, escalations and People & Culture for HR teams. A portfolio project by Gloria Aguedu. All people and data are fictional (Northwind Group).
+
+## Stack
+- Next.js 16 (App Router) + TypeScript + Tailwind CSS 4
+- Database: SQLite through libSQL + Drizzle ORM. Locally it is a file (`local.db`); live it is Turso (free: 5 GB, databases never sleep)
+- Chart.js for charts, Motion for animation, Lucide icons
+- Fonts: Bricolage Grotesque (headings) and Geist (text)
+
+## Run it (Windows cmd)
+```
+cd /d C:\Users\Hello
+tar -xf "%USERPROFILE%\Downloads\hr-service-desk-stage2.zip" -C .
+cd hr-service-desk
+npm install
+npm run db:setup
+npm run dev
+```
+Open http://localhost:3000. `npm run db:setup` also resets the demo at any time.
+
+## Try the roles
+Use **Viewing as** (top right) to switch between Amaka (HR officer), Tunde (line manager), Chidinma (staff) and Folake (Head of HR). Chidinma raises a request at **New request**, Tunde approves it, Amaka approves or rejects it with a reason, and Chidinma tracks it on **My requests**. **Reset demo data** in the same menu puts everything back.
+
+## Try the automation
+On the dashboard press **+1 working day**. The demo clock moves to the next working day and the engine runs: it routes new requests, reminds approvers, escalates late ones to the Head of HR, chases missing documents and posts birthdays. Weekends and Nigerian public holidays are skipped.
+
+## Put it live (Vercel + Turso)
+1. Create a free Turso account, create a database, copy its URL and token.
+2. Locally, set `DATABASE_URL` and `DATABASE_AUTH_TOKEN` in a `.env` file, run `npm run db:setup` once to fill Turso.
+3. Import the GitHub repo into Vercel and add the same two environment variables.
+
+## Folders
+- `src/app` pages (landing page, dashboard, requests, approvals)
+- `src/lib/automation.ts` the rules engine
+- `src/lib/time.ts` working-hours clock
+- `src/db/schema.ts` tables; `drizzle/` SQL migration
+- `scripts/setup-db.ts` creates tables and demo data

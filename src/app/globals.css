@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+/* Two brand colours: Pine (trust, calm, HR) and Saffron (action, warmth, celebration).
+   Everything else is neutral. Red is used only for "overdue". */
+@theme {
+  --color-pine-50: #eef5f3;
+  --color-pine-100: #d5e8e3;
+  --color-pine-200: #a9d0c6;
+  --color-pine-300: #75b2a3;
+  --color-pine-400: #3f8c7b;
+  --color-pine-500: #1d6b5c;
+  --color-pine-600: #12574b;
+  --color-pine-700: #0e463d;
+  --color-pine-800: #0b3832;
+  --color-pine-900: #082a26;
+  --color-pine-950: #051c19;
+
+  --color-saffron-50: #fff8e8;
+  --color-saffron-100: #feedc4;
+  --color-saffron-200: #fdda8a;
+  --color-saffron-300: #fbc44f;
+  --color-saffron-400: #f7ae2a;
+  --color-saffron-500: #ee9612;
+  --color-saffron-600: #d2740b;
+  --color-saffron-700: #ae550d;
+
+  --color-paper: #f7f5f0;
+  --color-ink: #13211f;
+  --color-muted: #5b6765;
+  --color-line: #e7e3d9;
+  --color-danger: #c2412d;
+
+  --font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --animate-marquee: marquee 38s linear infinite;
+  --animate-pulse-dot: pulse-dot 1.8s ease-out infinite;
+  --animate-shimmer: shimmer 2.4s linear infinite;
+}
+
+@keyframes marquee { from { transform: translateX(0) } to { transform: translateX(-50%) } }
+@keyframes pulse-dot { 0% { box-shadow: 0 0 0 0 rgb(247 174 42 / .7) } 100% { box-shadow: 0 0 0 10px rgb(247 174 42 / 0) } }
+@keyframes shimmer { from { background-position: -200% 0 } to { background-position: 200% 0 } }
+
+html { -webkit-font-smoothing: antialiased; }
+body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); }
+::selection { background: var(--color-saffron-200); }
+.tabular { font-variant-numeric: tabular-nums; }
+.grain::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .07; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
