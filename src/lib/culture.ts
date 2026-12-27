@@ -219,10 +219,14 @@ export async function seedCulture(NOW: string, rand: () => number) {
   for (const [title, openAt, closeAt, status, mean, rate] of months) {
     const s = await db.insert(surveys).values({ title, questions: Q, openAt, closeAt, status }).returning().get();
     const who = emps.filter((e) => rand() < rate && !(status === "open" && ["e-chidinma", "e-tunde"].includes(e.id)));
-    for (const e of who) {
+    // One insert per table, not one per person: a live database is a network hop away.
+    const resp = who.map((e) => {
       const answers = Object.fromEntries(QUESTIONS.map((q, qi) => [q.id, Math.max(1, Math.min(5, Math.round(mean + (rand() - 0.5) * 2.4 + (qi === 3 ? -0.4 : 0) + (e.departmentId === "d-ops" ? -0.3 : 0))))]));
-      await db.insert(surveyResponses).values({ surveyId: s.id, departmentId: e.departmentId, answers: JSON.stringify(answers), comment: rand() < 0.25 ? COMMENTS[Math.floor(rand() * COMMENTS.length)] : null });
-      await db.insert(surveyParticipation).values({ surveyId: s.id, employeeId: e.id });
+      return { surveyId: s.id, departmentId: e.departmentId, answers: JSON.stringify(answers), comment: rand() < 0.25 ? COMMENTS[Math.floor(rand() * COMMENTS.length)] : null };
+    });
+    if (resp.length) {
+      await db.insert(surveyResponses).values(resp);
+      await db.insert(surveyParticipation).values(who.map((e) => ({ surveyId: s.id, employeeId: e.id })));
     }
   }
 

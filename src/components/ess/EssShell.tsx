@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ClipboardList, Heart, Home, LayoutDashboard, Plus, UserRound, Users } from "lucide-react";
+import { Tour, TourButton } from "@/components/tour/Tour";
 import { DemoClock } from "@/components/shell/DemoClock";
 import { ViewAs } from "@/components/shell/ViewAs";
 import { Bell } from "@/components/notify/Bell";
@@ -35,7 +36,7 @@ export function EssShell({ children, viewer, now, notes }: { children: React.Rea
           </Link>
           <nav aria-label="Portal" className="ml-4 hidden items-center gap-1 lg:flex">
             {tabs.map((t) => (
-              <Link key={t.href} href={t.href} className={clsx("relative flex min-h-10 items-center gap-2 whitespace-nowrap rounded-xl px-3 text-sm font-semibold transition", on(t) ? "text-pine-950" : "text-muted hover:text-ink")}>
+              <Link key={t.href} href={t.href} aria-current={on(t) ? "page" : undefined} {...(t.href === "/ess/new" ? { "data-tour": "ess-new" } : t.href === "/ess/requests" ? { "data-tour": "ess-requests" } : {})} className={clsx("relative flex min-h-10 items-center gap-2 whitespace-nowrap rounded-xl px-3 text-sm font-semibold transition", on(t) ? "text-pine-950" : "text-muted hover:text-ink")}>
                 {on(t) && <motion.span layoutId="ess-pill" className="absolute inset-0 rounded-xl bg-saffron-100" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
                 <t.icon size={16} className="relative" />
                 <span className="relative">{t.label === "New" ? "New request" : t.label === "Me" ? "Profile" : t.label}</span>
@@ -47,6 +48,7 @@ export function EssShell({ children, viewer, now, notes }: { children: React.Rea
             {hr && (
               <Link href="/dashboard" className="hidden min-h-11 items-center gap-2 rounded-xl bg-pine-800 px-3 text-sm font-semibold text-white sm:flex"><LayoutDashboard size={16} /> HR console</Link>
             )}
+            <TourButton variant="ess" className="hidden min-[420px]:grid" />
             <DemoClock now={now} compact />
             <Bell items={notes.items} unread={notes.unread} now={now} allHref="/ess/notifications" />
             <ViewAs viewerId={viewer.id} />
@@ -55,7 +57,7 @@ export function EssShell({ children, viewer, now, notes }: { children: React.Rea
         <p className="border-t border-line bg-saffron-50 px-4 py-1 text-center text-[11px] font-medium text-saffron-700">Demo data · Northwind Group is a fictional company</p>
       </header>
 
-      <motion.main key={path} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }} className="mx-auto max-w-5xl px-4 pb-32 pt-6 sm:px-6 lg:pb-16">
+      <motion.main id="main" tabIndex={-1} key={path} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }} className="mx-auto max-w-5xl px-4 pb-32 pt-6 sm:px-6 lg:pb-16">
         {children}
       </motion.main>
 
@@ -63,11 +65,11 @@ export function EssShell({ children, viewer, now, notes }: { children: React.Rea
         <div className="mx-auto flex max-w-md items-end justify-around px-2 pt-1.5">
           {tabs.map((t) =>
             t.big ? (
-              <Link key={t.href} href={t.href} aria-label="New request" className="-mt-6 mb-1 grid h-14 w-14 place-items-center rounded-2xl bg-saffron-400 text-pine-950 shadow-lg shadow-saffron-400/40 ring-4 ring-white transition active:scale-95">
+              <Link key={t.href} href={t.href} aria-label="New request" data-tour="ess-new" className="-mt-6 mb-1 grid h-14 w-14 place-items-center rounded-2xl bg-saffron-400 text-pine-950 shadow-lg shadow-saffron-400/40 ring-4 ring-white transition active:scale-95">
                 <Plus size={26} strokeWidth={2.5} />
               </Link>
             ) : (
-              <Link key={t.href} href={t.href} className={clsx("relative flex min-h-14 min-w-12 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold", on(t) ? "text-pine-800" : "text-muted")}>
+              <Link key={t.href} href={t.href} aria-current={on(t) ? "page" : undefined} {...(t.href === "/ess/new" ? { "data-tour": "ess-new" } : t.href === "/ess/requests" ? { "data-tour": "ess-requests" } : {})} className={clsx("relative flex min-h-14 min-w-12 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold", on(t) ? "text-pine-800" : "text-muted")}>
                 <t.icon size={21} strokeWidth={on(t) ? 2.4 : 1.8} />
                 {t.label}
                 {on(t) && <motion.span layoutId="ess-dot" className="absolute bottom-0.5 h-1 w-5 rounded-full bg-saffron-400" />}
@@ -77,6 +79,7 @@ export function EssShell({ children, viewer, now, notes }: { children: React.Rea
           )}
         </div>
       </nav>
+      <Tour variant="ess" autoStartOn="/ess" />
     </div>
   );
 }

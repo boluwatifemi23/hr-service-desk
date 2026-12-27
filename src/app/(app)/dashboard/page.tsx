@@ -37,13 +37,13 @@ export default async function Dashboard() {
       </PageTitle>
 
       {/* KPI band */}
-      <Stagger className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <div data-tour="kpis"><Stagger className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {kpis.map((k, i) => (
           <StaggerItem key={k.label}>
             <Card className={`group relative h-full overflow-hidden p-4 transition hover:-translate-y-0.5 hover:shadow-lg sm:p-5 ${i === 0 ? "!border-pine-800 !bg-pine-800 text-white" : ""}`}>
               <div className="flex items-start justify-between gap-2">
                 <p className={`text-sm ${i === 0 ? "text-pine-100" : "text-muted"}`}>{k.label}</p>
-                <k.icon size={18} className={i === 0 ? "text-saffron-300" : k.tone === "danger" ? "text-danger" : k.tone === "saffron" ? "text-saffron-600" : "text-pine-600"} />
+                <k.icon size={18} className={i === 0 ? "text-saffron-300" : k.tone === "danger" ? "text-danger" : k.tone === "saffron" ? "text-saffron-700" : "text-pine-600"} />
               </div>
               <p className="mt-3 font-display text-4xl font-semibold tabular sm:text-5xl">
                 <CountUp value={k.value} decimals={"decimals" in k ? k.decimals : 0} />
@@ -53,7 +53,7 @@ export default async function Dashboard() {
             </Card>
           </StaggerItem>
         ))}
-      </Stagger>
+      </Stagger></div>
 
       <div className="grid items-start gap-6 xl:grid-cols-[1.6fr_1fr]">
         <Reveal>

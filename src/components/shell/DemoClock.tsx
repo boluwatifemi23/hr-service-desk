@@ -24,7 +24,7 @@ export function DemoClock({ now, compact = false }: { now: string; compact?: boo
 
   return (
     <>
-      <div className="flex items-center gap-1 rounded-xl border border-line bg-white p-1 pl-3 text-sm">
+      <div data-tour="clock" className="flex items-center gap-1 rounded-xl border border-line bg-white p-1 pl-3 text-sm">
         {!compact && <span className="hidden whitespace-nowrap text-muted sm:inline">Demo clock</span>}
         <motion.span key={now} initial={{ y: -8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="font-semibold tabular whitespace-nowrap sm:ml-1">{fmtDay(now)}</motion.span>
         <button onClick={go} disabled={pending} className="ml-1 inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-pine-800 px-3 font-semibold text-white transition hover:bg-pine-700 disabled:opacity-60">

@@ -39,7 +39,7 @@ export function ViewAs({ viewerId }: { viewerId: string }) {
     });
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} data-tour="viewas" className="relative">
       <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" className="flex min-h-11 items-center gap-2 rounded-xl border border-line bg-white py-1 pl-1 pr-2.5 text-left text-sm transition hover:border-pine-300">
         <Avatar name={me.name} size={34} />
         <span className="hidden whitespace-nowrap leading-tight xl:block">

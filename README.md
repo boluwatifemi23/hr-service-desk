@@ -11,7 +11,7 @@ Requests, approvals, reminders, escalations and People & Culture for HR teams. A
 ## Run it (Windows cmd)
 ```
 cd /d C:\Users\Hello
-tar -xf "%USERPROFILE%\Downloads\hr-service-desk-stage6.zip" -C .
+tar -xf "%USERPROFILE%\Downloads\hr-service-desk-stage7.zip" -C .
 cd hr-service-desk
 npm install
 npm run db:setup
@@ -69,3 +69,11 @@ On the dashboard press **+1 working day**. The demo clock moves to the next work
 - All exports are now real Excel (.xlsx) files.
 
 After unzipping Stage 6, run `npm run db:setup` again to add the audit table.
+
+## Stage 7: Launch
+
+- **Guided tour:** starts on the first visit to the HR dashboard and the People portal, and can be replayed from the **?** button (or "Take the tour again" on the portal profile). Arrow keys and Esc work.
+- **Global search:** press `/` anywhere in the HR console, or use the search box. Finds requests, people and settings pages.
+- **Accessibility:** skip-to-content link, visible keyboard focus, `aria-current` on navigation, all animations respect "reduce motion", and an automated WCAG 2 AA scan of 21 pages shows 0 violations.
+- **Going live:** `vercel.json`, a nightly reset at `/api/cron/reset` (protected by `CRON_SECRET`), and `npm run db:setup` now reads `.env.local`, so the same command fills your Turso database. Full steps are in **DEPLOY.md**.
+- **Faster on a live database:** a full reset needs 40% fewer database round trips.

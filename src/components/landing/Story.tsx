@@ -26,22 +26,22 @@ export function Story() {
       <div className="sticky top-0 flex min-h-dvh items-center overflow-hidden">
         <div className="mx-auto grid w-full max-w-7xl gap-10 px-5 py-16 sm:px-8 lg:grid-cols-[1fr_1.1fr] lg:gap-20">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-saffron-600">How a request moves</p>
+            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-saffron-700">How a request moves</p>
             <h2 className="mt-3 font-display text-4xl font-semibold tracking-tight sm:text-6xl">From “please” to “done” without a single follow-up.</h2>
             <ol className="relative mt-10 hidden flex-col gap-4 pl-8 sm:flex">
-              <div className="absolute bottom-2 left-[11px] top-2 w-0.5 rounded bg-line" />
-              <motion.div style={{ height }} className="absolute left-[11px] top-2 w-0.5 rounded bg-saffron-500" />
+              <li aria-hidden className="absolute bottom-2 left-[11px] top-2 w-0.5 rounded bg-line" />
+              <motion.li aria-hidden style={{ height }} className="absolute left-[11px] top-2 w-0.5 rounded bg-saffron-500" />
               {STEPS.map((s, i) => (
                 <li key={s.t} className="relative">
                   <span className={`absolute -left-8 top-0.5 grid h-6 w-6 place-items-center rounded-full border-2 transition-colors duration-300 ${i <= active ? "border-saffron-500 bg-saffron-400" : "border-line bg-paper"}`} />
-                  <p className={`font-display text-lg font-semibold transition-colors duration-300 ${i === active ? "text-ink" : "text-muted/60"}`}>{s.t}</p>
+                  <p className={`font-display text-lg font-semibold transition-colors duration-300 ${i === active ? "text-ink" : "text-muted"}`}>{s.t}</p>
                 </li>
               ))}
             </ol>
           </div>
           <div className="relative grid place-items-center">
             <motion.div key={active} initial={{ opacity: 0, y: 40, rotate: -2, scale: 0.94 }} animate={{ opacity: 1, y: 0, rotate: 0, scale: 1 }} transition={{ type: "spring", stiffness: 180, damping: 20 }} className="relative w-full max-w-lg rounded-[28px] bg-pine-900 p-8 text-white shadow-2xl shadow-pine-900/30 sm:p-10">
-              <span className="font-display text-[120px] font-bold leading-none text-white/5 sm:text-[160px]">{String(active + 1).padStart(2, "0")}</span>
+              <span aria-hidden data-n={String(active + 1).padStart(2, "0")} className="font-display text-[120px] font-bold leading-none text-white/5 before:content-[attr(data-n)] sm:text-[160px]" />
               <span className="absolute right-8 top-8 grid h-16 w-16 place-items-center rounded-2xl bg-saffron-400 text-pine-950 sm:h-20 sm:w-20"><S.icon size={34} /></span>
               <h3 className="-mt-10 font-display text-3xl font-semibold sm:text-4xl">{S.t}</h3>
               <p className="mt-4 text-lg leading-relaxed text-pine-100/85">{S.d}</p>

@@ -31,7 +31,7 @@ export function LeaveCalendar({ month, people, spans, today, hrefFor }: { month:
           <tr>
             <th className="sticky left-0 z-20 w-[140px] min-w-[140px] border-b border-line bg-white px-3 py-3 text-left font-display text-base font-semibold sm:w-[200px] sm:min-w-[200px] sm:px-4">{MON[m - 1]} {y}</th>
             {days.map((d) => (
-              <th key={d} style={{ width: cell, minWidth: cell }} className={`border-b border-line py-2 text-center font-medium ${off(d) ? "bg-paper text-muted/60" : "text-muted"} ${d === today ? "!bg-saffron-100 !text-saffron-700" : ""}`}>
+              <th key={d} style={{ width: cell, minWidth: cell }} className={`border-b border-line py-2 text-center font-medium ${off(d) ? "bg-paper text-muted" : "text-muted"} ${d === today ? "!bg-saffron-100 !text-saffron-700" : ""}`}>
                 <span className="block text-[10px]">{DOW[dow(d)]}</span>
                 <span className="block text-[12px] font-semibold">{Number(d.slice(8))}</span>
               </th>

@@ -53,7 +53,7 @@ export default async function CultureCalendar({ searchParams }: { searchParams: 
                           {HOLIDAYS.includes(d) && <span className="text-[10px] font-semibold text-danger">Holiday</span>}
                         </div>
                         <div className="mt-1 flex flex-col gap-1">
-                          {list.slice(0, 3).map((x, j) => <span key={j} title={`${x.title}${x.time ? ` · ${x.time}` : ""}`} className={`truncate rounded-md px-1.5 py-1 text-[11px] font-medium ${KIND[x.kind]?.chip}`}>{x.time && <span className="opacity-70">{x.time} </span>}{x.title}</span>)}
+                          {list.slice(0, 3).map((x, j) => <span key={j} title={`${x.title}${x.time ? ` · ${x.time}` : ""}`} className={`truncate rounded-md px-1.5 py-1 text-[11px] font-medium ${KIND[x.kind]?.chip}`}>{x.time && <span className="font-normal">{x.time} </span>}{x.title}</span>)}
                           {list.length > 3 && <span className="px-1.5 text-[11px] font-semibold text-muted">+{list.length - 3} more</span>}
                         </div>
                       </>

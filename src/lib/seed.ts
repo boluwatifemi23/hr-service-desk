@@ -5,7 +5,7 @@ import { runAutomations } from "./automation";
 import { notifyRequest } from "./notify";
 import { seedCulture } from "./culture";
 import { TEMPLATE } from "./people";
-import { DEFAULTS } from "./settings";
+import { clearSettingsCache, DEFAULTS } from "./settings";
 import { lt } from "drizzle-orm";
 import { addDays, isWorkingDay, parse, stamp, leaveSpan } from "./time";
 
@@ -108,6 +108,7 @@ const nameOf = (id: string) => PEOPLE.find((p) => p[0] === id)?.[1] ?? "HR";
 export async function seedDemo() {
   seed = 7;
   for (const t of [auditLog, onboardingTasks, staffDocuments, notifications, outbox, requestEvents, automationLog, requests, employees, departments, routes, settings]) await db.delete(t);
+  clearSettingsCache();
 
   await db.insert(departments).values(DEPTS);
   await db.insert(employees).values(

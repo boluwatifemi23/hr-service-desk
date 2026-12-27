@@ -7,7 +7,8 @@ import { addDays } from "@/lib/time";
 
 export const metadata = { title: "Directory" };
 
-export default async function Directory() {
+export default async function Directory({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const { q = "" } = await searchParams;
   const [emps, depts, now, spans] = await Promise.all([db.select().from(schema.employees).all(), db.select().from(schema.departments).all(), getNow(), getLeaveSpans()]);
   const today = now.slice(0, 10);
   const recent = addDays(now, -30).slice(0, 10);
@@ -23,7 +24,7 @@ export default async function Directory() {
   return (
     <div className="mx-auto flex max-w-[1400px] flex-col gap-6">
       <PageTitle eyebrow={`${people.length} people in ${depts.length} departments`} title="Directory" />
-      <People people={people} depts={depts.map((d) => ({ id: d.id, name: d.name }))} />
+      <People initialQ={q} people={people} depts={depts.map((d) => ({ id: d.id, name: d.name }))} />
     </div>
   );
 }

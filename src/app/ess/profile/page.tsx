@@ -1,3 +1,4 @@
+import { TourLink } from "@/components/tour/TourLink";
 import { CalendarDays, Clock, FileCheck2, FileWarning, Mail, UserRound, Users } from "lucide-react";
 import { UploadDoc } from "@/components/ess/UploadDoc";
 import { getMyDocuments } from "@/lib/data";
@@ -33,6 +34,7 @@ export default async function Profile() {
           <p className="text-muted">{me.title} · {dept}</p>
         </div>
         {team.length > 0 && <p className="rounded-full bg-pine-50 px-3 py-1 text-sm font-semibold text-pine-700">Leads {team.length} people</p>}
+        <TourLink variant="ess" />
       </Card>
       <Stagger className="grid gap-3 sm:grid-cols-2">
         {facts.map((f) => (

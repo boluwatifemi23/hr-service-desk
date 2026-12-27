@@ -42,7 +42,7 @@ export function Composer({ depts, total, now }: { depts: Dept[]; total: number; 
           <div className="mt-2 flex flex-wrap gap-2">
             {[{ id: "all", name: "Everyone", count: total }, ...depts].map((d) => (
               <button key={d.id} onClick={() => toggleAud(d.id)} className={clsx("min-h-10 rounded-xl border px-3 text-sm font-medium transition", aud.includes(d.id) ? "border-pine-800 bg-pine-800 text-white" : "border-line hover:border-pine-300")}>
-                {d.name} <span className="opacity-70">· {d.count}</span>
+                {d.name} <span className="font-normal">· {d.count}</span>
               </button>
             ))}
           </div>

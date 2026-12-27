@@ -7,8 +7,8 @@ import { Avatar } from "@/components/ui";
 
 export type Person = { id: string; name: string; title: string; email: string; dept: string; deptId: string; managerId: string | null; startDate: string; birthday: string; role: string; annualLeft: number; onLeave: boolean; isNew: boolean };
 
-export function People({ people, depts }: { people: Person[]; depts: { id: string; name: string }[] }) {
-  const [q, setQ] = useState("");
+export function People({ people, depts, initialQ = "" }: { people: Person[]; depts: { id: string; name: string }[]; initialQ?: string }) {
+  const [q, setQ] = useState(initialQ);
   const [d, setD] = useState("all");
   const [view, setView] = useState<"cards" | "chart">("cards");
   const [sel, setSel] = useState<Person | null>(null);

@@ -19,7 +19,7 @@ export function Bell({ items, unread, now, allHref }: { items: NoteItem[]; unrea
   }, []);
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} data-tour="bell" className="relative">
       <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={`Notifications, ${unread} unread`} className="relative grid h-11 w-11 place-items-center rounded-xl border border-line bg-white transition hover:border-pine-300">
         <motion.span key={unread} animate={unread ? { rotate: [0, -16, 14, -10, 6, 0] } : {}} transition={{ duration: 0.7 }}><BellIcon size={18} /></motion.span>
         <AnimatePresence>

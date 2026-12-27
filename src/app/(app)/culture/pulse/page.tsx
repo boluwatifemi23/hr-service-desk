@@ -9,7 +9,7 @@ import { getPulseTrend, getSurveyResults, getSurveys, MIN_GROUP, QUESTIONS } fro
 import { fmtDay } from "@/lib/time";
 
 export const metadata = { title: "Pulse surveys" };
-const heat = (v: number) => (v >= 75 ? "bg-pine-700 text-white" : v >= 60 ? "bg-pine-300 text-pine-950" : v >= 45 ? "bg-saffron-200 text-pine-950" : "bg-red-100 text-danger");
+const heat = (v: number) => (v >= 75 ? "bg-pine-700 text-white" : v >= 60 ? "bg-pine-300 text-pine-950" : v >= 45 ? "bg-saffron-200 text-pine-950" : "bg-red-100 text-red-800");
 
 export default async function Pulse({ searchParams }: { searchParams: Promise<{ id?: string }> }) {
   const { id } = await searchParams;

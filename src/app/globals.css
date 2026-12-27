@@ -22,7 +22,7 @@
   --color-saffron-400: #f7ae2a;
   --color-saffron-500: #ee9612;
   --color-saffron-600: #d2740b;
-  --color-saffron-700: #ae550d;
+  --color-saffron-700: #94470a;
 
   --color-paper: #f7f5f0;
   --color-ink: #13211f;
@@ -44,6 +44,7 @@
 
 html { -webkit-font-smoothing: antialiased; }
 body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); }
+:focus-visible { outline: 3px solid var(--color-saffron-400); outline-offset: 2px; border-radius: 10px; }
 ::selection { background: var(--color-saffron-200); }
 .tabular { font-variant-numeric: tabular-nums; }
 .grain::after {
