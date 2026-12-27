@@ -5,10 +5,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  Bell, CalendarHeart, CheckCheck, Inbox, LayoutDashboard, Menu, Search, Settings, Smartphone, Sparkles, UserPlus, Users, X,
+  Activity, CalendarHeart, CheckCheck, Inbox, LayoutDashboard, Mail, Menu, Search, Settings, Smartphone, Sparkles, UserPlus, Users, X,
 } from "lucide-react";
 import { DemoClock } from "./DemoClock";
 import { ViewAs } from "./ViewAs";
+import { Bell as NoteBell } from "@/components/notify/Bell";
+import type { NoteItem } from "@/components/notify/NoteList";
 import type { Role } from "@/lib/personas";
 
 type Item = { href: string; label: string; short?: string; icon: typeof Inbox; soon?: boolean; roles: Role[] };
@@ -18,6 +20,8 @@ const NAV: Item[] = [
   { href: "/dashboard", label: "Dashboard", short: "Home", icon: LayoutDashboard, roles: HRR },
   { href: "/approvals", label: "Approvals", icon: CheckCheck, roles: HRR },
   { href: "/requests", label: "All requests", short: "Requests", icon: Inbox, roles: HRR },
+  { href: "/activity", label: "Automation log", short: "Log", icon: Activity, roles: HRR },
+  { href: "/messages", label: "Emails & Teams", short: "Messages", icon: Mail, roles: HRR },
   { href: "/onboarding", label: "Onboarding", icon: UserPlus, soon: true, roles: HRR },
   { href: "/culture", label: "People & Culture", short: "Culture", icon: CalendarHeart, soon: true, roles: ALL },
   { href: "/directory", label: "Directory", icon: Users, soon: true, roles: ALL },
@@ -61,7 +65,7 @@ function NavList({ path, onNavigate, inboxCount, nav }: { path: string; onNaviga
 
 type ViewerLite = { id: string; name: string; title: string; role: Role };
 
-export function AppShell({ children, now, inboxCount, viewer }: { children: React.ReactNode; now: string; inboxCount: number; viewer: ViewerLite }) {
+export function AppShell({ children, now, inboxCount, viewer, notes }: { children: React.ReactNode; now: string; inboxCount: number; viewer: ViewerLite; notes: { items: NoteItem[]; unread: number } }) {
   const path = usePathname();
   const nav = NAV.filter((n) => n.roles.includes(viewer.role));
   const mobile = nav.filter((n) => !n.soon).slice(0, 3).concat({ href: "/ess", label: "My portal", short: "Me", icon: Smartphone, roles: ALL });
@@ -122,10 +126,7 @@ export function AppShell({ children, now, inboxCount, viewer }: { children: Reac
             <div className="ml-auto flex items-center gap-2">
               <span className="hidden rounded-lg bg-saffron-100 px-2.5 py-1.5 text-xs font-semibold text-saffron-700 xl:inline">Demo data</span>
               <DemoClock now={now} />
-              <button className="relative hidden h-11 w-11 place-items-center rounded-xl border border-line bg-white sm:grid" aria-label="Notifications">
-                <Bell size={18} />
-                <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-saffron-500 animate-pulse-dot" />
-              </button>
+              <NoteBell items={notes.items} unread={notes.unread} now={now} allHref="/notifications" />
               <ViewAs viewerId={viewer.id} />
             </div>
           </div>

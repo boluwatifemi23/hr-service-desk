@@ -6,11 +6,13 @@ import { usePathname } from "next/navigation";
 import { ClipboardList, Home, LayoutDashboard, Plus, UserRound, Users } from "lucide-react";
 import { DemoClock } from "@/components/shell/DemoClock";
 import { ViewAs } from "@/components/shell/ViewAs";
+import { Bell } from "@/components/notify/Bell";
+import type { NoteItem } from "@/components/notify/NoteList";
 import type { Role } from "@/lib/personas";
 
 type V = { id: string; name: string; role: Role; teamPending: number };
 
-export function EssShell({ children, viewer, now }: { children: React.ReactNode; viewer: V; now: string }) {
+export function EssShell({ children, viewer, now, notes }: { children: React.ReactNode; viewer: V; now: string; notes: { items: NoteItem[]; unread: number } }) {
   const path = usePathname();
   const tabs = [
     { href: "/ess", label: "Home", icon: Home, exact: true },
@@ -45,6 +47,7 @@ export function EssShell({ children, viewer, now }: { children: React.ReactNode;
               <Link href="/dashboard" className="hidden min-h-11 items-center gap-2 rounded-xl bg-pine-800 px-3 text-sm font-semibold text-white sm:flex"><LayoutDashboard size={16} /> HR console</Link>
             )}
             <DemoClock now={now} compact />
+            <Bell items={notes.items} unread={notes.unread} now={now} allHref="/ess/notifications" />
             <ViewAs viewerId={viewer.id} />
           </div>
         </div>

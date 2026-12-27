@@ -139,7 +139,8 @@ export async function getRequest(id: string) {
   const events = await db.select().from(requestEvents).where(eq(requestEvents.requestId, id)).orderBy(desc(requestEvents.at), desc(requestEvents.id)).all();
   const route = await db.select().from(routes).where(eq(routes.type, row.type)).get();
   const requester = await db.select().from(employees).where(eq(employees.id, row.requesterId)).get();
-  return { now, item, events, steps: route ? (JSON.parse(route.steps) as string[]) : ["hr"], requester };
+  const messages = await db.select().from(schema.outbox).where(eq(schema.outbox.requestId, id)).orderBy(desc(schema.outbox.at), desc(schema.outbox.id)).all();
+  return { now, item, events, steps: route ? (JSON.parse(route.steps) as string[]) : ["hr"], requester, messages };
 }
 
 export function celebrationsFrom(people: Employee[], now: string) {
@@ -175,4 +176,47 @@ export async function getTeam(v: Viewer) {
   const rows = ids.length ? await db.select().from(requests).where(inArray(requests.requesterId, ids)).orderBy(desc(requests.createdAt)).all() : [];
   const list = await decorate(rows, now);
   return { now, team, pending: list.filter((r) => r.stage === "manager" && r.assigneeId === v.id), recent: list.filter((r) => !(r.stage === "manager" && r.assigneeId === v.id)).slice(0, 8) };
+}
+
+export type Note = typeof schema.notifications.$inferSelect;
+export type Message = typeof schema.outbox.$inferSelect;
+
+export async function getNotifications(viewerId: string, limit = 8) {
+  const { notifications } = schema;
+  const items = await db.select().from(notifications).where(eq(notifications.recipientId, viewerId)).orderBy(desc(notifications.at), desc(notifications.id)).limit(limit).all();
+  const all = await db.select({ read: notifications.read }).from(notifications).where(eq(notifications.recipientId, viewerId)).all();
+  return { items, unread: all.filter((n) => !n.read).length };
+}
+
+export async function getOutbox(opts: { channel?: string; toId?: string; requestId?: string; q?: string } = {}) {
+  const { outbox } = schema;
+  let rows = await db.select().from(outbox).orderBy(desc(outbox.at), desc(outbox.id)).all();
+  if (opts.channel === "email" || opts.channel === "teams") rows = rows.filter((m) => m.channel === opts.channel);
+  if (opts.toId) rows = rows.filter((m) => m.toId === opts.toId);
+  if (opts.requestId) rows = rows.filter((m) => m.requestId === opts.requestId);
+  if (opts.q) {
+    const q = opts.q.toLowerCase();
+    rows = rows.filter((m) => [m.subject, m.toLabel, m.requestId ?? ""].some((x) => x.toLowerCase().includes(q)));
+  }
+  return rows;
+}
+
+export const RULE_LABEL: Record<string, string> = {
+  route: "Routing", remind: "Reminders", escalate: "Escalations", docs: "Document chasers", birthday: "Celebrations", notify: "Requester updates", onboarding: "Onboarding",
+};
+
+export async function getActivity(opts: { rule?: string; day?: string; q?: string }) {
+  const now = await getNow();
+  const all = await db.select().from(automationLog).orderBy(desc(automationLog.at), desc(automationLog.id)).all();
+  const counts = Object.keys(RULE_LABEL).map((rule) => ({ rule, label: RULE_LABEL[rule], n: all.filter((a) => a.rule === rule).length })).filter((c) => c.n > 0);
+  const days = [...new Set(all.map((a) => a.at.slice(0, 10)))].sort();
+  const perDay = days.map((d) => ({ day: d, ...Object.fromEntries(counts.map((c) => [c.rule, all.filter((a) => a.rule === c.rule && a.at.startsWith(d)).length])) }));
+  let list = all;
+  if (opts.rule) list = list.filter((a) => a.rule === opts.rule);
+  if (opts.day) list = list.filter((a) => a.at.startsWith(opts.day!));
+  if (opts.q) {
+    const q = opts.q.toLowerCase();
+    list = list.filter((a) => a.message.toLowerCase().includes(q) || (a.requestId ?? "").toLowerCase().includes(q));
+  }
+  return { now, list, counts, days, perDay, total: all.length };
 }

@@ -11,7 +11,7 @@ Requests, approvals, reminders, escalations and People & Culture for HR teams. A
 ## Run it (Windows cmd)
 ```
 cd /d C:\Users\Hello
-tar -xf "%USERPROFILE%\Downloads\hr-service-desk-stage2.zip" -C .
+tar -xf "%USERPROFILE%\Downloads\hr-service-desk-stage3.zip" -C .
 cd hr-service-desk
 npm install
 npm run db:setup
@@ -25,6 +25,11 @@ Open http://localhost:3000. `npm run db:setup` also resets the demo at any time.
 
 ## Try the roles
 Use **Viewing as** (top right) to switch between Amaka (HR officer), Tunde (line manager), Chidinma (staff) and Folake (Head of HR). Chidinma raises a request in the portal, Tunde approves it on his Team tab, Amaka approves or rejects it with a reason in the HR console, and Chidinma tracks it in the portal. **Reset demo data** in the same menu puts everything back.
+
+## Notifications and messages
+- The bell (both apps) shows what needs you; clicking one marks it read and opens the right page.
+- **Emails & Teams** (`/messages`, HR) shows every email and Teams message the system sends, as people receive them. Employees see theirs under Notifications → Emails & Teams. In the demo nothing is really sent.
+- **Automation log** (`/activity`, HR) lists every automated action with filters by rule, day and search, a per-day chart, and Export to Excel.
 
 ## Try the automation
 On the dashboard press **+1 working day**. The demo clock moves to the next working day and the engine runs: it routes new requests, reminds approvers, escalates late ones to the Head of HR, chases missing documents and posts birthdays. Weekends and Nigerian public holidays are skipped.

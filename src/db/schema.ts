@@ -63,3 +63,30 @@ export const routes = sqliteTable("routes", {
   remindHours: real("remind_hours").notNull(),
   escalateHours: real("escalate_hours").notNull(),
 });
+
+export const notifications = sqliteTable("notifications", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  recipientId: text("recipient_id").notNull(),
+  kind: text("kind").notNull(), // approval, reminder, escalated, approved, rejected, received, done, docs, birthday
+  title: text("title").notNull(),
+  body: text("body").notNull(),
+  link: text("link").notNull(),
+  requestId: text("request_id"),
+  at: text("at").notNull(),
+  read: integer("read", { mode: "boolean" }).notNull().default(false),
+});
+
+/** Every email and Teams message the system "sends" (simulated in the demo). */
+export const outbox = sqliteTable("outbox", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  channel: text("channel", { enum: ["email", "teams"] }).notNull(),
+  toId: text("to_id"), // employee id, or null for a channel post
+  toLabel: text("to_label").notNull(), // "Amaka Eze <amaka.eze@northwind.ng>" or "#general"
+  subject: text("subject").notNull(),
+  body: text("body").notNull(), // plain text paragraphs separated by \n\n
+  facts: text("facts").notNull().default("[]"), // JSON [[label, value]] shown as a table / Teams facts
+  cta: text("cta"), // button label
+  link: text("link"),
+  requestId: text("request_id"),
+  at: text("at").notNull(),
+});

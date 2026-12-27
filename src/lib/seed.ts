@@ -2,10 +2,12 @@
    Used by `npm run db:setup` and by the in-app "Reset demo" button. */
 import { db, schema } from "@/db";
 import { runAutomations } from "./automation";
+import { notifyRequest } from "./notify";
+import { lt } from "drizzle-orm";
 import { addDays, isWorkingDay, parse, stamp } from "./time";
 
 const NOW = "2027-01-07T09:00";
-const { departments, employees, requests, requestEvents, automationLog, settings, routes } = schema;
+const { departments, employees, requests, requestEvents, automationLog, settings, routes, notifications, outbox } = schema;
 
 let seed = 7;
 const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
@@ -96,7 +98,7 @@ const nameOf = (id: string) => PEOPLE.find((p) => p[0] === id)?.[1] ?? "HR";
 
 export async function seedDemo() {
   seed = 7;
-  for (const t of [requestEvents, automationLog, requests, employees, departments, routes, settings]) await db.delete(t);
+  for (const t of [notifications, outbox, requestEvents, automationLog, requests, employees, departments, routes, settings]) await db.delete(t);
 
   await db.insert(departments).values(DEPTS);
   await db.insert(employees).values(
@@ -185,6 +187,16 @@ export async function seedDemo() {
     { rule: "escalate", message: "escalated HR-2027-0142 to Folake Adebayo, Head of HR, after 3 working days with Amaka Eze", requestId: "HR-2027-0142", at: "2027-01-07T08:00" },
   ]);
 
+  // Backfill the bells and the outbox so the demo opens with real history.
+  for (const r of reqRows) {
+    if (r.stage === "done" && r.resolvedAt && r.resolvedAt >= "2026-12-28") await notifyRequest("done", r.id!, r.resolvedAt);
+    if (["hr", "payroll", "manager"].includes(r.stage!)) {
+      await notifyRequest("routed", r.id!, r.stageSince!);
+      if (r.remindedAt) await notifyRequest("reminded", r.id!, r.remindedAt, { waited: 18 });
+      if (r.escalated) await notifyRequest("escalated", r.id!, NOW.slice(0, 11) + "08:00", { waited: 27 });
+    }
+  }
+  await db.update(notifications).set({ read: true }).where(lt(notifications.at, "2027-01-07"));
   const fired = await runAutomations(NOW);
   return { requests: reqRows.length, staff: PEOPLE.length, fired, now: NOW };
 }

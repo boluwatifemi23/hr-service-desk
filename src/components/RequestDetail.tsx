@@ -2,6 +2,8 @@ import { Bell, CheckCircle2, CornerDownRight, Send, Siren, XCircle } from "lucid
 import { Card, StatusBadge } from "@/components/ui";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion";
 import { DecisionButtons } from "@/components/DecisionButtons";
+import { MessagePreview } from "@/components/notify/MessagePreview";
+import { Mail, MessagesSquare } from "lucide-react";
 import type { getRequest } from "@/lib/data";
 import { fmtDay, fmtWhen, waitingLabel } from "@/lib/time";
 
@@ -18,7 +20,7 @@ const EV = {
 const STEP_LABEL: Record<string, string> = { manager: "Manager", hr: "HR", payroll: "Payroll" };
 
 export function RequestDetail({ data, canAct = false }: { data: NonNullable<Awaited<ReturnType<typeof getRequest>>>; canAct?: boolean }) {
-  const { item, events, steps, now, requester } = data;
+  const { item, events, steps, now, requester, messages } = data;
   const details = Object.entries(JSON.parse(item.details || "{}") as Record<string, string>);
   const closed = item.stage === "done" || item.stage === "rejected";
   const stageIdx = steps.indexOf(item.stage);
@@ -99,6 +101,23 @@ export function RequestDetail({ data, canAct = false }: { data: NonNullable<Awai
           </Reveal>
         )}
       </div>
+      {messages.length > 0 && (
+        <Card className="p-5 sm:p-6">
+          <h3 className="font-display text-lg font-semibold">Emails and Teams messages sent <span className="font-sans text-sm font-normal text-muted">· {messages.length}</span></h3>
+          <div className="mt-3 flex flex-col gap-2">
+            {messages.map((m) => (
+              <details key={m.id} className="group rounded-xl border border-line open:bg-paper">
+                <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-3 py-2 text-sm">
+                  <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${m.channel === "email" ? "bg-pine-50 text-pine-700" : "bg-saffron-100 text-saffron-700"}`}>{m.channel === "email" ? <Mail size={15} /> : <MessagesSquare size={15} />}</span>
+                  <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{m.subject}</span><span className="block truncate text-xs text-muted">To {m.toLabel.replace(/ <.*>/, "")} · {fmtWhen(m.at, now)}</span></span>
+                  <span className="text-xs font-semibold text-pine-700 group-open:hidden">Preview</span>
+                </summary>
+                <div className="p-3 pt-0"><MessagePreview m={m} now={now} /></div>
+              </details>
+            ))}
+          </div>
+        </Card>
+      )}
     </div>
   );
 }

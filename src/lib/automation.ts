@@ -1,6 +1,7 @@
 import { and, eq, inArray, like } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { nextWorkingDay, workingHoursBetween, waitingLabel } from "./time";
+import { notifyBirthday, notifyRequest } from "./notify";
 
 const { requests, requestEvents, automationLog, routes, employees, settings } = schema;
 export const HEAD_OF_HR = "e-folake";
@@ -51,6 +52,7 @@ export async function runAutomations(now: string) {
       const msg = `routed ${r.id} (${r.title}) to ${who}${steps[0] !== "manager" && r.type.includes("letter") ? " — letters skip the manager step" : ""}`;
       await db.insert(requestEvents).values({ requestId: r.id, actor: "System", kind: "routed", message: `Routed to ${who}`, at: now });
       await log("route", msg, now, r.id);
+      await notifyRequest("routed", r.id, now);
       fired++;
       continue;
     }
@@ -64,6 +66,7 @@ export async function runAutomations(now: string) {
       const msg = `escalated ${r.id} to Folake Adebayo, Head of HR, after ${waitingLabel(waited)} with ${assignee?.name ?? "the approver"}`;
       await db.insert(requestEvents).values({ requestId: r.id, actor: "System", kind: "escalated", message: `Escalated to Folake Adebayo, Head of HR, after ${Math.round(waited)} working hours`, at: now });
       await log("escalate", msg, now, r.id);
+      await notifyRequest("escalated", r.id, now, { waited });
       fired++;
       continue;
     }
@@ -74,6 +77,7 @@ export async function runAutomations(now: string) {
       const msg = `reminded ${assignee?.name ?? "the approver"} about ${r.id} (${r.title}) — waiting ${waitingLabel(waited)}`;
       await db.insert(requestEvents).values({ requestId: r.id, actor: "System", kind: "reminded", message: `Reminded ${assignee?.name ?? "the approver"} by email and Teams`, at: now });
       await log("remind", msg, now, r.id);
+      await notifyRequest("reminded", r.id, now, { waited });
       fired++;
     }
 
@@ -82,6 +86,7 @@ export async function runAutomations(now: string) {
       const chased = await db.select().from(automationLog).where(and(eq(automationLog.rule, "docs"), eq(automationLog.requestId, r.id))).get();
       if (!chased && workingHoursBetween(r.createdAt, now) >= 9) {
         await log("docs", `asked ${requester?.name ?? "the requester"} to upload the missing document for ${r.id}`, now, r.id);
+        await notifyRequest("docs", r.id, now);
         fired++;
       }
     }
@@ -94,6 +99,7 @@ export async function runAutomations(now: string) {
       const done = await db.select().from(automationLog).where(and(eq(automationLog.rule, "birthday"), like(automationLog.message, `%${e.name}%`), like(automationLog.at, `${now.slice(0, 10)}%`))).get();
       if (!done) {
         await log("birthday", `posted a birthday wish for ${e.name} in Teams #general and emailed the ${e.departmentId.replace("d-", "")} team`, now);
+        await notifyBirthday(e.id, now);
         fired++;
       }
     }

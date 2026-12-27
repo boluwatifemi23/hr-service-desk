@@ -9,6 +9,7 @@ import { PERSONAS } from "./personas";
 import { seedDemo } from "./seed";
 import { getViewer } from "./viewer";
 import { getBalances, ENTITLEMENT } from "./leave";
+import { notifyRequest } from "./notify";
 
 const { requests, requestEvents, automationLog, routes } = schema;
 
@@ -45,6 +46,7 @@ export async function decide(id: string, decision: "approve" | "reject", reason?
     await db.update(requests).set({ stage: "rejected", resolvedAt: now, assigneeId: null }).where(eq(requests.id, id));
     await db.insert(requestEvents).values({ requestId: id, actor: v.name, kind: "rejected", message: `Rejected: ${why}`, at: now });
     await db.insert(automationLog).values({ rule: "notify", message: `emailed the requester that ${id} was not approved, with ${v.name}'s reason`, requestId: id, at: now });
+    await notifyRequest("rejected", id, now, { by: v.name, reason: why });
   } else {
     const route = await db.select().from(routes).where(eq(routes.type, r.type)).get();
     const steps: string[] = route ? JSON.parse(route.steps) : ["hr"];
@@ -57,6 +59,8 @@ export async function decide(id: string, decision: "approve" | "reject", reason?
       const who = next === "payroll" ? "Musa Ibrahim (Payroll)" : "Amaka Eze (HR)";
       await db.insert(requestEvents).values({ requestId: id, actor: "System", kind: "routed", message: `Routed to ${who}`, at: now });
       await db.insert(automationLog).values({ rule: "route", message: `moved ${id} to ${who} after ${v.name} approved`, requestId: id, at: now });
+      await notifyRequest("approved", id, now, { by: v.name, nextName: who });
+      await notifyRequest("routed", id, now);
     } else {
       await db.update(requests).set({ stage: "done", resolvedAt: now, assigneeId: null }).where(eq(requests.id, id));
       const letter = r.type.toLowerCase().includes("letter");
@@ -65,6 +69,7 @@ export async function decide(id: string, decision: "approve" | "reject", reason?
         message: letter ? `generated the ${r.type.toLowerCase()} PDF for ${id} and emailed it to the requester` : r.type.includes("leave") ? `approved ${id}, updated the leave balance and told the requester` : `told the requester that ${id} is done and updated the record`,
         requestId: id, at: now,
       });
+      await notifyRequest("done", id, now);
     }
   }
   revalidatePath("/", "layout");
@@ -95,7 +100,21 @@ export async function createRequest(input: NewRequest) {
     details: JSON.stringify(details), missingDocs: input.missingDocs,
   });
   await db.insert(requestEvents).values({ requestId: id, actor: v.name, kind: "submitted", message: input.missingDocs ? "Submitted the request (a document is to follow)" : "Submitted the request", at: now });
+  await notifyRequest("received", id, now);
   await runAutomations(now); // routes it to the first approver straight away
   revalidatePath("/", "layout");
   return { ok: true as const, id };
+}
+
+export async function markRead(id: number) {
+  const v = await getViewer();
+  const n = await db.select().from(schema.notifications).where(eq(schema.notifications.id, id)).get();
+  if (n && n.recipientId === v.id) await db.update(schema.notifications).set({ read: true }).where(eq(schema.notifications.id, id));
+  revalidatePath("/", "layout");
+}
+
+export async function markAllRead() {
+  const v = await getViewer();
+  await db.update(schema.notifications).set({ read: true }).where(eq(schema.notifications.recipientId, v.id));
+  revalidatePath("/", "layout");
 }

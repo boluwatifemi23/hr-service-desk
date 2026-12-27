@@ -109,3 +109,24 @@ export function MixDoughnut({ mix }: { mix: { label: string; value: number }[] }
   };
   return <ChartCanvas config={config as unknown as ChartConfiguration} height={260} label="Requests by type this month" />;
 }
+
+const RULE_COLORS: Record<string, string> = { route: PINE_MID, remind: SAFFRON, escalate: "#c2412d", docs: "#fbc44f", birthday: "#a9d0c6", notify: PINE, onboarding: "#75b2a3" };
+
+/** Automations per day, stacked by rule. */
+export function ActivityChart({ perDay, rules }: { perDay: Record<string, string | number>[]; rules: { rule: string; label: string }[] }) {
+  const config: ChartConfiguration = {
+    type: "bar",
+    data: {
+      labels: perDay.map((d) => { const s = String(d.day); return `${Number(s.slice(8))} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][Number(s.slice(5, 7)) - 1]}`; }),
+      datasets: rules.map((r) => ({ label: r.label, data: perDay.map((d) => Number(d[r.rule] ?? 0)), backgroundColor: RULE_COLORS[r.rule] ?? PINE, borderRadius: 4, maxBarThickness: 34 })),
+    },
+    options: {
+      maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      animation: { duration: 900, easing: "easeOutQuart", delay: (c) => (c.type === "data" ? c.dataIndex * 70 + c.datasetIndex * 40 : 0) },
+      plugins: { legend: { position: "bottom", labels: { usePointStyle: true, boxWidth: 8, padding: 14 } }, tooltip },
+      scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, grid: { color: GRID }, border: { display: false }, ticks: { precision: 0 } } },
+    },
+  };
+  return <ChartCanvas config={config} height={240} label="Automations per day by rule" />;
+}

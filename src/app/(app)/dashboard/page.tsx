@@ -78,7 +78,7 @@ export default async function Dashboard() {
         </Reveal>
         <Reveal delay={0.1}>
           <Card className="h-full">
-            <CardHead title="What the system did" sub="Automations run every working morning" action={<span className="inline-flex items-center gap-2 text-xs font-semibold text-saffron-700"><span className="h-2 w-2 rounded-full bg-saffron-500 animate-pulse-dot" />Live</span>} />
+            <CardHead title="What the system did" sub="Automations run every working morning" action={<span className="flex items-center gap-3"><span className="inline-flex items-center gap-2 text-xs font-semibold text-saffron-700"><span className="h-2 w-2 rounded-full bg-saffron-500 animate-pulse-dot" />Live</span><Link href="/activity" className="text-sm font-semibold text-pine-700 hover:underline">Full log</Link></span>} />
             <div className="px-3 pb-3 pt-2 sm:px-4"><Feed items={d.feed} now={d.now} /></div>
           </Card>
         </Reveal>
